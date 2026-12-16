@@ -70,6 +70,12 @@ export function CatalogPage() {
             >
               Open Bode &amp; Nyquist Suite
             </Link>
+            <Link
+              to={`/systems/coupled-msd/problems?${qs}`}
+              className="rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-4 py-2 text-sm font-medium text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
+            >
+              Read Theory &amp; Problems
+            </Link>
           </div>
         </div>
       </section>
@@ -113,7 +119,7 @@ export function CatalogPage() {
               </div>
             </div>
 
-            <div className="mt-5 grid grid-cols-3 gap-2 border-t border-[#EFECE4] pt-3 text-center text-xs font-medium">
+            <div className="mt-5 grid grid-cols-4 gap-1.5 border-t border-[#EFECE4] pt-3 text-center text-xs font-medium">
               <Link
                 to={`/systems/coupled-msd/lab?${qs}`}
                 className="rounded bg-[#1A1A1A] py-1.5 text-white hover:bg-[#333]"
@@ -131,6 +137,12 @@ export function CatalogPage() {
                 className="rounded border border-[#D8D5CC] bg-[#F8F7F2] py-1.5 text-[#1A1A1A] hover:border-[#1A1A1A]"
               >
                 Theory
+              </Link>
+              <Link
+                to={`/systems/coupled-msd/problems?${qs}`}
+                className="rounded border border-[#D8D5CC] bg-[#F8F7F2] py-1.5 text-[#1A1A1A] hover:border-[#1A1A1A]"
+              >
+                Problems
               </Link>
             </div>
           </article>
@@ -188,6 +200,73 @@ export function CatalogPage() {
               <code className="font-code text-[#1A1A1A]">dampers</code>, and{' '}
               <code className="font-code text-[#1A1A1A]">joints</code>, compiled offline via
               SymPy into equations of motion, LaTeX solutions, and shareable exam URLs.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Hausdorff Space Ecosystem */}
+      <section className="space-y-4">
+        <div className="flex items-baseline justify-between border-b border-[#D8D5CC] pb-2">
+          <h2 className="font-exam text-xl font-semibold text-[#1A1A1A]">
+            The Hausdorff Space Family
+          </h2>
+          <a
+            href="https://hausdorff-space.vercel.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-medium text-[#B83A3A] hover:underline underline-offset-2"
+          >
+            hausdorff-space.vercel.app ↗
+          </a>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="rounded-xl border border-[#D8D5CC] bg-white p-5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-code text-[11px] font-semibold uppercase tracking-wider text-[#3B6E8C]">
+                Sibling Project · Machine Learning
+              </span>
+              <a
+                href="https://nolad-sigma.vercel.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-code text-xs text-[#1A1A1A] underline underline-offset-2"
+              >
+                nolad-sigma.vercel.app ↗
+              </a>
+            </div>
+            <h3 className="font-exam text-lg font-semibold text-[#1A1A1A]">
+              Nolad — Nothing Lost After Deadline
+            </h3>
+            <p className="text-xs leading-relaxed text-[#6E6B63]">
+              Documents deployable machine-learning solutions from competitive ML from the
+              mathematics up — preserving techniques, domain insights, and engineering trade-offs
+              in progressive-depth technical reports.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#D8D5CC] bg-white p-5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-code text-[11px] font-semibold uppercase tracking-wider text-[#B83A3A]">
+                You Are Here · Mechanics &amp; Control
+              </span>
+              <a
+                href="https://github.com/GabuGravin41/nolad-lab"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-code text-xs text-[#1A1A1A] underline underline-offset-2"
+              >
+                GitHub ↗
+              </a>
+            </div>
+            <h3 className="font-exam text-lg font-semibold text-[#1A1A1A]">
+              Nolad Lab — Interactive Living Textbook
+            </h3>
+            <p className="text-xs leading-relaxed text-[#6E6B63]">
+              Applies Nolad&apos;s progressive-depth ethos to Engineering Mechanics and Control
+              Systems: fast Rust/WASM simulation, synchronized time and frequency plots, layered
+              derivations, and worked problem banks.
             </p>
           </div>
         </div>

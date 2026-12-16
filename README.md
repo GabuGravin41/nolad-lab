@@ -2,7 +2,7 @@
 
 Interactive Engineering Mechanics & Control Systems platform — a "living exam paper" where students manipulate physical mechanisms on a paper-and-ink 2D canvas, tune parameters in real time, and inspect synchronized time-domain trajectories, frequency-domain plots (Bode, Nyquist, Pole-Zero, Step), and collapsible LaTeX derivations.
 
-A child project of [Hausdorff Space](https://hausdorff-space.vercel.app) and sibling of [Nolad](https://nolad.vercel.app).
+A child project of [Hausdorff Space](https://hausdorff-space.vercel.app) and sibling of [Nolad](https://nolad-sigma.vercel.app).
 
 ---
 

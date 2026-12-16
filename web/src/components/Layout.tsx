@@ -28,7 +28,7 @@ export function Layout({ children }: LayoutProps) {
   const location = useLocation();
   const queryString = useParamsQueryString();
 
-  const sysMatch = location.pathname.match(/^\/systems\/([^/]+)\/(lab|controls|theory)/);
+  const sysMatch = location.pathname.match(/^\/systems\/([^/]+)\/(lab|controls|theory|problems)/);
   const activeSystemId = sysMatch?.[1] ?? 'coupled-msd';
   const activeTab = sysMatch?.[2] ?? null;
   const isLabWorkbench = activeTab === 'lab';
@@ -37,6 +37,7 @@ export function Layout({ children }: LayoutProps) {
     { id: 'lab', label: 'Lab', to: `/systems/${activeSystemId}/lab?${queryString}` },
     { id: 'controls', label: 'Controls', to: `/systems/${activeSystemId}/controls?${queryString}` },
     { id: 'theory', label: 'Theory', to: `/systems/${activeSystemId}/theory?${queryString}` },
+    { id: 'problems', label: 'Problems', to: `/systems/${activeSystemId}/problems?${queryString}` },
   ];
 
   return (
@@ -91,12 +92,12 @@ export function Layout({ children }: LayoutProps) {
 
           <div className="ml-auto hidden items-center gap-4 text-xs text-[#6E6B63] md:flex">
             <a
-              href="https://nolad.vercel.app"
+              href="https://nolad-sigma.vercel.app"
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-[#1A1A1A] transition-colors"
             >
-              Nolad ↗
+              Nolad (ML) ↗
             </a>
             <a
               href="https://hausdorff-space.vercel.app"
@@ -157,6 +158,17 @@ export function Layout({ children }: LayoutProps) {
               <Link to={`/systems/coupled-msd/theory?${queryString}`} className="hover:text-[#1A1A1A]">
                 Theory &amp; Lagrangian
               </Link>
+              <Link to={`/systems/coupled-msd/problems?${queryString}`} className="hover:text-[#1A1A1A]">
+                Problems
+              </Link>
+              <a
+                href="https://nolad-sigma.vercel.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[#1A1A1A]"
+              >
+                Nolad (ML) ↗
+              </a>
             </div>
           </div>
           <div className="space-y-1.5">

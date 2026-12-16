@@ -1,7 +1,7 @@
 # SPEC.md — Nolad Lab: Interactive Mechanics & Control Systems Platform
 
 ## 1. Project Overview & Core Philosophy
-**Nolad Lab** is an interactive, web-based "living textbook" for teaching **Engineering Mechanics** and **Control Systems**, built in the spirit of [Hausdorff Space](https://hausdorff-space.vercel.app) and [Nolad](https://nolad.vercel.app). Students manipulate physical mechanisms directly on a crisp, paper-and-ink 2D canvas, adjust parameters in real time, and inspect synchronized time-domain trajectories, frequency-domain plots (Bode, Nyquist, Pole-Zero, Step), and collapsible LaTeX derivations.
+**Nolad Lab** is an interactive, web-based "living textbook" for teaching **Engineering Mechanics** and **Control Systems**, built in the spirit of [Hausdorff Space](https://hausdorff-space.vercel.app) and [Nolad](https://nolad-sigma.vercel.app). Students manipulate physical mechanisms directly on a crisp, paper-and-ink 2D canvas, adjust parameters in real time, and inspect synchronized time-domain trajectories, frequency-domain plots (Bode, Nyquist, Pole-Zero, Step), collapsible LaTeX derivations, and worked undergraduate problems.
 
 ### Core Architectural Principles
 * **Zero Server Compute:** All physics integration (RK4) and linear control calculations (frequency response, eigenvalues, zeros, stability margins, step metrics) run client-side in **Rust compiled to WebAssembly (WASM)**.

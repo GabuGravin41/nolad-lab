@@ -89,10 +89,13 @@ input[type="range"].exam-slider::-moz-range-thumb {
   cursor: pointer;
 }
 
-/* Collapsible theory accordions (Nolad lineage) */
+/* Collapsible theory & problem layers (Nolad lineage) */
 .deep {
   --deep-color: var(--ink-primary);
   --deep-soft: var(--bg-surface);
+  --deep-head: 2.75rem;
+  --deep-stick: 3rem;
+  position: relative;
   border: 1px solid var(--grid-line);
   border-left: 3px solid var(--deep-color);
   border-radius: 8px;
@@ -100,24 +103,39 @@ input[type="range"].exam-slider::-moz-range-thumb {
   transition: border-color 0.15s ease;
 }
 
-.deep-model {
+.deep-overview {
   --deep-color: var(--ink-primary);
   --deep-soft: var(--bg-surface);
 }
 
-.deep-lagrangian {
+.deep-model,
+.deep-detail {
+  --deep-color: var(--ink-primary);
+  --deep-soft: var(--bg-surface);
+}
+
+.deep-lagrangian,
+.deep-challenge {
   --deep-color: var(--accent-crimson);
   --deep-soft: var(--accent-crimson-soft);
 }
 
-.deep-statespace {
+.deep-statespace,
+.deep-solution {
   --deep-color: var(--accent-slate);
   --deep-soft: var(--accent-slate-soft);
 }
 
-.deep-tf {
+.deep-tf,
+.deep-math,
+.deep-hint {
   --deep-color: var(--accent-sage);
   --deep-soft: var(--accent-sage-soft);
+}
+
+.deep-history {
+  --deep-color: #8A5A2B;
+  --deep-soft: rgba(138, 90, 43, 0.10);
 }
 
 .deep > summary {
@@ -125,8 +143,9 @@ input[type="range"].exam-slider::-moz-range-thumb {
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.85rem 1.1rem;
+  gap: 0.7rem;
+  min-height: var(--deep-head);
+  padding: 0.75rem 1.05rem;
   user-select: none;
   border-radius: 6px;
 }
@@ -140,12 +159,81 @@ input[type="range"].exam-slider::-moz-range-thumb {
 }
 
 .deep[open] > summary {
+  position: sticky;
+  top: var(--deep-stick);
+  z-index: 6;
+  background: var(--bg-raised);
   border-bottom: 1px solid var(--grid-line);
   border-radius: 6px 6px 0 0;
 }
 
+.deep .deep[open] > summary {
+  top: calc(var(--deep-stick) + var(--deep-head));
+  z-index: 5;
+}
+
+.deep .deep .deep[open] > summary {
+  top: calc(var(--deep-stick) + 2 * var(--deep-head));
+  z-index: 4;
+}
+
+.deep-rail {
+  position: absolute;
+  top: var(--deep-head);
+  bottom: 0;
+  left: -3px;
+  width: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: 3;
+}
+
+.deep-rail-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--deep-color);
+  border-bottom-left-radius: 8px;
+  transition: width 0.12s ease, opacity 0.12s ease;
+}
+
+.deep-rail:hover .deep-rail-bar,
+.deep-rail:focus-visible .deep-rail-bar {
+  width: 6px;
+  opacity: 0.85;
+}
+
+.deep-footer {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px dashed var(--grid-line);
+  padding-top: 0.65rem;
+  margin-top: 1rem;
+}
+
+.deep-collapse {
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  background: transparent;
+  border: 1px solid var(--grid-line);
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+  cursor: pointer;
+}
+
+.deep-collapse:hover {
+  color: var(--deep-color);
+  border-color: var(--deep-color);
+}
+
 .deep-badge {
   flex: none;
+  font-family: var(--font-sans);
   font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -158,7 +246,7 @@ input[type="range"].exam-slider::-moz-range-thumb {
 
 .deep-title {
   font-family: var(--font-serif);
-  font-size: 1.05rem;
+  font-size: 1.03rem;
   font-weight: 600;
   color: var(--ink-primary);
   flex: 1;
@@ -174,11 +262,15 @@ input[type="range"].exam-slider::-moz-range-thumb {
 }
 
 .deep-body {
-  padding: 1.1rem 1.25rem 1.3rem;
+  padding: 1rem 1.25rem 1.15rem;
   font-family: var(--font-serif);
-  font-size: 1.02rem;
+  font-size: 1.01rem;
   line-height: 1.72;
   color: var(--ink-primary);
+}
+
+.deep-body .deep {
+  margin: 0.9rem 0;
 }
 
 .deep-body .katex-display {
