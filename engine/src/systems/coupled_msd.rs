@@ -4,6 +4,27 @@ use crate::controls::StateSpace;
 use crate::rk4::rk4_step;
 use crate::systems::DynamicalSystem;
 
+/// Physical track & rigid-body geometry (SI meters).
+pub const TRACK_LEN_M: f64 = 7.50;
+pub const MASS_WIDTH_M: f64 = 0.50;
+pub const MIN_COIL_GAP_M: f64 = 0.25;
+pub const X1_EQ_M: f64 = 2.25;
+pub const X2_EQ_M: f64 = 4.75;
+
+/// Minimum displacement of `m1` before hitting the left wall coil-bind stop (`-1.75 m`).
+pub const X1_MIN: f64 = -(X1_EQ_M - 0.5 * MASS_WIDTH_M - MIN_COIL_GAP_M);
+/// Minimum relative separation `x2 - x1` before `m2` hits `m1`'s coil-bind stop (`-1.75 m`).
+pub const DELTA_MIN: f64 = -((X2_EQ_M - X1_EQ_M) - MASS_WIDTH_M - MIN_COIL_GAP_M);
+/// Maximum displacement of `m2` before hitting the right rail bumper (`+2.50 m`).
+pub const X2_MAX: f64 = TRACK_LEN_M - X2_EQ_M - 0.5 * MASS_WIDTH_M;
+/// Restitution coefficient for hard coil-bind / end-stop impacts.
+pub const RESTITUTION: f64 = 0.75;
+
+/// Contact bitmask flags returned in `state_snapshot()[6]`.
+pub const CONTACT_LEFT_WALL: u8 = 1;
+pub const CONTACT_INTERMASS: u8 = 2;
+pub const CONTACT_RIGHT_WALL: u8 = 4;
+
 /// System 1: 2-DOF Coupled Mass-Spring-Damper.
 ///
 /// State vector: `[x1, v1, x2, v2]`.
@@ -20,6 +41,7 @@ pub struct CoupledMsd {
     pub c2: f64,
     pub state: [f64; 4],
     pub t: f64,
+    pub last_contact_mask: u8,
 }
 
 impl CoupledMsd {
@@ -33,6 +55,7 @@ impl CoupledMsd {
             c2: 0.0,
             state: [0.0; 4],
             t: 0.0,
+            last_contact_mask: 0,
         };
         sys.set_params(m1, m2, k1, k2, c1, c2);
         sys
@@ -52,7 +75,86 @@ impl CoupledMsd {
         self.state[3] += dv2;
     }
 
+    /// Enforces rigid-body non-interpenetration and rail end-stops with momentum-conserving
+    /// restitution `RESTITUTION`. Returns a bitmask of active contacts in this substep.
+    pub fn resolve_contacts(&mut self) -> u8 {
+        let mut mask: u8 = 0;
+        let inv1 = 1.0 / self.m1;
+        let inv2 = 1.0 / self.m2;
+        let inv_sum = inv1 + inv2;
+
+        // 1. Left wall coil-bind stop
+        if self.state[0] < X1_MIN {
+            self.state[0] = X1_MIN;
+            if self.state[1] < 0.0 {
+                self.state[1] = -RESTITUTION * self.state[1];
+            }
+            mask |= CONTACT_LEFT_WALL;
+        }
+
+        // 2. Inter-mass collision / coil-bind stop (x2 - x1 >= DELTA_MIN)
+        if self.state[2] - self.state[0] < DELTA_MIN {
+            let pen = DELTA_MIN - (self.state[2] - self.state[0]);
+            self.state[0] -= pen * (inv1 / inv_sum);
+            self.state[2] += pen * (inv2 / inv_sum);
+
+            let v_rel = self.state[3] - self.state[1];
+            if v_rel < 0.0 {
+                let impulse = -(1.0 + RESTITUTION) * v_rel / inv_sum;
+                self.state[1] -= impulse * inv1;
+                self.state[3] += impulse * inv2;
+            }
+            mask |= CONTACT_INTERMASS;
+        }
+
+        // 3. Right rail bumper stop
+        if self.state[2] > X2_MAX {
+            self.state[2] = X2_MAX;
+            if self.state[3] > 0.0 {
+                self.state[3] = -RESTITUTION * self.state[3];
+            }
+            mask |= CONTACT_RIGHT_WALL;
+        }
+
+        // 4. Final clamping pass for simultaneous wall + inter-mass pin
+        if self.state[0] < X1_MIN {
+            self.state[0] = X1_MIN;
+            if self.state[1] < 0.0 {
+                self.state[1] = 0.0;
+            }
+            if self.state[2] < self.state[0] + DELTA_MIN {
+                self.state[2] = self.state[0] + DELTA_MIN;
+                if self.state[3] < self.state[1] {
+                    self.state[3] = self.state[1];
+                }
+                mask |= CONTACT_INTERMASS;
+            }
+            mask |= CONTACT_LEFT_WALL;
+        }
+
+        if self.state[2] > X2_MAX {
+            self.state[2] = X2_MAX;
+            if self.state[3] > 0.0 {
+                self.state[3] = 0.0;
+            }
+            if self.state[0] > self.state[2] - DELTA_MIN {
+                self.state[0] = self.state[2] - DELTA_MIN;
+                if self.state[1] > self.state[3] {
+                    self.state[1] = self.state[3];
+                }
+                mask |= CONTACT_INTERMASS;
+            }
+            mask |= CONTACT_RIGHT_WALL;
+        }
+
+        mask
+    }
+
     pub fn step_with_drags(&mut self, dt: f64, u_ext: f64, f_drag1: f64, f_drag2: f64) {
+        if dt <= 0.0 || !dt.is_finite() {
+            return;
+        }
+
         let m1 = self.m1;
         let m2 = self.m2;
         let k1 = self.k1;
@@ -60,22 +162,30 @@ impl CoupledMsd {
         let c1 = self.c1;
         let c2 = self.c2;
 
-        let t0 = self.t;
-        rk4_step(&mut self.state, t0, dt, 4, |_t, s| {
-            let x1 = s[0];
-            let v1 = s[1];
-            let x2 = s[2];
-            let v2 = s[3];
+        let substeps = ((dt / 0.005).ceil() as usize).max(4);
+        let h = dt / (substeps as f64);
+        let mut t_cur = self.t;
+        let mut contact_mask: u8 = 0;
 
-            let a1 = (-(c1 + c2) * v1 + c2 * v2 - (k1 + k2) * x1 + k2 * x2 + u_ext + f_drag1)
-                / m1;
-            let a2 = (c2 * v1 - c2 * v2 + k2 * x1 - k2 * x2 + f_drag2) / m2;
+        for _ in 0..substeps {
+            rk4_step(&mut self.state, t_cur, h, 1, |_t, s| {
+                let x1 = s[0];
+                let v1 = s[1];
+                let x2 = s[2];
+                let v2 = s[3];
 
-            [v1, a1, v2, a2]
-        });
-        if dt > 0.0 && dt.is_finite() {
-            self.t += dt;
+                let a1 = (-(c1 + c2) * v1 + c2 * v2 - (k1 + k2) * x1 + k2 * x2 + u_ext + f_drag1)
+                    / m1;
+                let a2 = (c2 * v1 - c2 * v2 + k2 * x1 - k2 * x2 + f_drag2) / m2;
+
+                [v1, a1, v2, a2]
+            });
+            contact_mask |= self.resolve_contacts();
+            t_cur += h;
         }
+
+        self.t += dt;
+        self.last_contact_mask = contact_mask;
     }
 
     pub fn dc_gain(&self, output_idx: usize, loop_gain: f64) -> f64 {
@@ -104,6 +214,8 @@ impl DynamicalSystem for CoupledMsd {
             self.state[i] = initial_state.get(i).copied().unwrap_or(0.0);
         }
         self.t = 0.0;
+        let _ = self.resolve_contacts();
+        self.last_contact_mask = 0;
     }
 
     fn state_snapshot(&self) -> Vec<f64> {
@@ -114,6 +226,7 @@ impl DynamicalSystem for CoupledMsd {
             self.state[2],
             self.state[3],
             self.total_energy(),
+            self.last_contact_mask as f64,
         ]
     }
 
@@ -285,5 +398,59 @@ mod tests {
         let sys2 = CoupledMsd::new(1.0, 1.0, 1.0, 8.0, 0.1, 2.0);
         let z2 = sys2.zeros(1);
         assert_eq!(z2, vec![-4.0, 0.0]);
+    }
+
+    #[test]
+    fn test_no_interpenetration_and_wall_bounds() {
+        let mut sys = CoupledMsd::new(1.5, 1.0, 10.0, 8.0, 0.1, 0.1);
+        sys.reset(&[0.0, 0.0, -1.5, -25.0]);
+        let mut saw_contact = false;
+
+        for _ in 0..400 {
+            sys.step_with_drags(0.016, -120.0, 0.0, 0.0);
+            let [x1, _, x2, _] = sys.state;
+            assert!(x1 >= X1_MIN - 1e-9, "x1 breached left wall: {x1}");
+            assert!(
+                x2 - x1 >= DELTA_MIN - 1e-9,
+                "m2 interpenetrated m1: x2-x1 = {}",
+                x2 - x1
+            );
+            assert!(x2 <= X2_MAX + 1e-9, "x2 breached right wall: {x2}");
+            if sys.last_contact_mask > 0 {
+                saw_contact = true;
+            }
+        }
+        assert!(saw_contact, "Expected collision contact mask to activate");
+    }
+
+    #[test]
+    fn test_collision_momentum_conservation() {
+        let mut sys = CoupledMsd::new(2.0, 1.0, 0.0, 0.0, 0.0, 0.0);
+        // Place m2 just right of inter-mass stop moving left at -6.0 m/s
+        sys.reset(&[0.0, 0.0, DELTA_MIN + 0.01, -6.0]);
+        let p_before = sys.m1 * sys.state[1] + sys.m2 * sys.state[3];
+
+        let mut hit = false;
+        for _ in 0..20 {
+            sys.step_with_drags(0.005, 0.0, 0.0, 0.0);
+            if (sys.last_contact_mask & CONTACT_INTERMASS) != 0 {
+                hit = true;
+                break;
+            }
+        }
+        assert!(hit, "Expected inter-mass impact");
+
+        let p_after = sys.m1 * sys.state[1] + sys.m2 * sys.state[3];
+        assert!(
+            (p_after - p_before).abs() < 1e-9,
+            "Momentum not conserved across impact: {p_before} vs {p_after}"
+        );
+
+        let v_rel_after = sys.state[3] - sys.state[1];
+        let expected_v_rel = RESTITUTION * 6.0;
+        assert!(
+            (v_rel_after - expected_v_rel).abs() < 1e-6,
+            "Relative velocity mismatch: {v_rel_after} vs {expected_v_rel}"
+        );
     }
 }

@@ -181,7 +181,7 @@ export function ProblemsPage() {
                 <KatexMath math="k_1 = 19.2\text{ N/m}" />,{' '}
                 <KatexMath math="k_2 = 0.8\text{ N/m}" />, and negligible damping{' '}
                 <KatexMath math="c_1 = c_2 \approx 0" />. You pull <KatexMath math="m_1" /> right by{' '}
-                <KatexMath math="x_1(0) = 0.45\text{ m}" /> while holding <KatexMath math="m_2" />{' '}
+                <KatexMath math="x_1(0) = 0.28\text{ m}" /> while holding <KatexMath math="m_2" />{' '}
                 at rest (<KatexMath math="x_2(0)=0" />) and release both from rest.
               </p>
               <p className="text-sm text-[#6E6B63]">
@@ -212,7 +212,7 @@ export function ProblemsPage() {
                       c2: 0.005,
                       forcingMode: 'none',
                     },
-                    [0.45, 0, 0, 0],
+                    [0.28, 0, 0, 0],
                   )
                 }
                 className="rounded-md bg-[#1A1A1A] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#333]"

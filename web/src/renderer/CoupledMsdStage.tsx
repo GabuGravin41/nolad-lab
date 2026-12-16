@@ -21,6 +21,14 @@ interface CoupledMsdStageProps {
 
 const MAX_HISTORY = 260;
 
+// Must match Rust physical constants in engine/src/systems/coupled_msd.rs
+const TRACK_LEN_M = 7.50;
+const MASS_W_M = 0.50;
+const X1_EQ_M = 2.25;
+const X2_EQ_M = 4.75;
+const X1_MIN = -1.75;
+const X2_MAX = 2.50;
+
 export function CoupledMsdStage({
   historyRef,
   isExpanded = false,
@@ -31,8 +39,10 @@ export function CoupledMsdStage({
   const engineRef = useRef<CoupledMsdEngine | null>(null);
   const sizeRef = useRef({ width: 680, height: 320 });
   const fontReadyRef = useRef(false);
+  const contactFlashRef = useRef<{ mask: number; until: number }>({ mask: 0, until: 0 });
 
   const [hudState, setHudState] = useState({ t: 0, energy: 0, x1: 0, x2: 0 });
+  const [contactLabel, setContactLabel] = useState<string | null>(null);
   const [wasmError, setWasmError] = useState<string | null>(null);
   const [draggingIdx, setDraggingIdx] = useState<0 | 1 | null>(null);
 
@@ -223,6 +233,11 @@ export function CoupledMsdStage({
 
         const post = engine.get_state();
         stateArr = [post[0], post[1], post[2], post[3], post[4], post[5]];
+        const rawContactMask = Math.round(post[6] ?? 0);
+        if (rawContactMask > 0) {
+          contactFlashRef.current = { mask: rawContactMask, until: now + 260 };
+        }
+        const activeMask = now <= contactFlashRef.current.until ? contactFlashRef.current.mask : 0;
 
         if (p.isPlaying || historyRef.current.length === 0) {
           historyRef.current.push({
@@ -247,6 +262,15 @@ export function CoupledMsdStage({
             x1: stateArr[1],
             x2: stateArr[3],
           });
+          if ((activeMask & 2) !== 0) {
+            setContactLabel('Coil-bind stop');
+          } else if ((activeMask & 1) !== 0) {
+            setContactLabel('Wall stop');
+          } else if ((activeMask & 4) !== 0) {
+            setContactLabel('Rail bumper');
+          } else {
+            setContactLabel(null);
+          }
         }
 
         // Draw Canvas 2D
@@ -284,25 +308,27 @@ export function CoupledMsdStage({
             }
             ctx.stroke();
 
-            // Adaptive layout metrics for any pane height/width
-            const wallX = Math.max(34, width * 0.085);
+            // 1-to-1 physical metric coordinate mapping matching Rust constants
+            const wallX = Math.max(26, width * 0.055);
+            const rightWallX = width - Math.max(22, width * 0.045);
+            const pxPerMeter = (rightWallX - wallX) / TRACK_LEN_M;
+
             const massH = Math.min(60, Math.max(28, height * 0.24));
-            const massW = Math.min(66, Math.max(36, Math.min(width * 0.1, massH * 1.18)));
+            const massW = Math.max(18, MASS_W_M * pxPerMeter);
             const railY = Math.min(height - 20, Math.max(massH + 40, height * 0.68));
             const wheelR = Math.max(2.2, Math.min(3.2, massH * 0.06));
             const massY = railY - massH - wheelR * 2;
             const wallTop = Math.max(10, railY - Math.max(massH * 2.05, 64));
             const elemW = Math.min(14, Math.max(8, massH * 0.24));
-            const pxPerMeter = Math.min(125, Math.max(48, width * 0.165));
 
-            const eq1X = wallX + (width - wallX) * 0.34;
-            const eq2X = wallX + (width - wallX) * 0.69;
+            const eq1X = wallX + X1_EQ_M * pxPerMeter;
+            const eq2X = wallX + X2_EQ_M * pxPerMeter;
 
-            const disp1Px = Math.max(-eq1X + wallX + 20, Math.min(width * 0.24, stateArr[1] * pxPerMeter));
-            const disp2Px = Math.max(-eq2X + wallX + massW + 34, Math.min(width - eq2X - massW - 18, stateArr[3] * pxPerMeter));
+            const m1CenterX = wallX + (X1_EQ_M + stateArr[1]) * pxPerMeter;
+            const m2CenterX = wallX + (X2_EQ_M + stateArr[3]) * pxPerMeter;
 
-            const m1X = eq1X + disp1Px - massW * 0.5;
-            const m2X = eq2X + disp2Px - massW * 0.5;
+            const m1X = m1CenterX - massW * 0.5;
+            const m2X = m2CenterX - massW * 0.5;
 
             geomRef.current = {
               m1X,
@@ -329,7 +355,7 @@ export function CoupledMsdStage({
             ctx.stroke();
             ctx.restore();
 
-            // Fixed left wall and bottom rail
+            // Fixed left wall, bottom rail, and right bumper stop
             drawGround(
               ctx,
               { x: wallX, y: wallTop },
@@ -340,10 +366,46 @@ export function CoupledMsdStage({
             drawGround(
               ctx,
               { x: wallX, y: railY },
-              { x: width - 20, y: railY },
+              { x: rightWallX, y: railY },
               'bottom',
               PAPER_TOKENS.ink,
             );
+            drawGround(
+              ctx,
+              { x: rightWallX, y: railY - Math.max(26, massH * 1.15) },
+              { x: rightWallX, y: railY },
+              'right',
+              PAPER_TOKENS.ink,
+            );
+
+            // Visual contact flash markers
+            if (activeMask > 0) {
+              ctx.save();
+              ctx.strokeStyle = PAPER_TOKENS.crimson;
+              ctx.lineWidth = 2.5;
+              if ((activeMask & 1) !== 0) {
+                const bx = (wallX + m1X) * 0.5;
+                ctx.beginPath();
+                ctx.moveTo(bx, massY + 4);
+                ctx.lineTo(bx, massY + massH - 4);
+                ctx.stroke();
+              }
+              if ((activeMask & 2) !== 0) {
+                const bx = (m1X + massW + m2X) * 0.5;
+                ctx.beginPath();
+                ctx.moveTo(bx, massY + 4);
+                ctx.lineTo(bx, massY + massH - 4);
+                ctx.stroke();
+              }
+              if ((activeMask & 4) !== 0) {
+                const bx = rightWallX - 2;
+                ctx.beginPath();
+                ctx.moveTo(bx, massY + 4);
+                ctx.lineTo(bx, massY + massH - 4);
+                ctx.stroke();
+              }
+              ctx.restore();
+            }
 
             // Spring k1 & Damper c1 (wall -> m1)
             const k1Y = massY + massH * 0.32;
@@ -564,8 +626,8 @@ export function CoupledMsdStage({
       const idx = dragRef.current.activeIdx;
       const eqX = idx === 0 ? g.eq1X : g.eq2X;
       dragRef.current.targetDispMeters = Math.max(
-        -1.2,
-        Math.min(1.2, (pt.x - eqX) / g.pxPerMeter),
+        X1_MIN,
+        Math.min(X2_MAX, (pt.x - eqX) / g.pxPerMeter),
       );
     } else {
       dragRef.current.hoverIdx = hitTestMass(pt.x, pt.y);
@@ -595,6 +657,11 @@ export function CoupledMsdStage({
           </span>
         </div>
         <div className="flex items-center gap-3 font-code text-xs tabular-nums">
+          {contactLabel && (
+            <span className="rounded bg-[#F4DFDD] px-2 py-0.5 font-ui text-[10.5px] font-semibold text-[#B83A3A]">
+              {contactLabel}
+            </span>
+          )}
           <span className="text-[#6E6B63]">
             E = <strong className="text-[#4A7C59]">{hudState.energy.toFixed(3)} J</strong>
           </span>

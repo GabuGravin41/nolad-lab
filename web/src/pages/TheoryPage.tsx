@@ -360,9 +360,13 @@ export function TheoryPage() {
           >
             <ul className="list-disc pl-5 space-y-1.5 text-sm">
               <li>
-                <strong>Hookean springs:</strong> Real coils harden or yield at large extensions and
-                cannot pass through zero physical clearance (our Lab keeps blocks visually separated
-                while simulating pure linear Hookean forces).
+                <strong>Hookean springs &amp; rigid boundaries:</strong> Linear Bode, Nyquist, and
+                pole-zero theory assumes unlimited Hookean travel. In the interactive Lab, real
+                physical clearances are enforced (<KatexMath math="x_1 \ge -1.75\text{ m}" />,{' '}
+                <KatexMath math="x_2 - x_1 \ge -1.75\text{ m}" />,{' '}
+                <KatexMath math="x_2 \le +2.50\text{ m}" />) with momentum-conserving coil-bind
+                collisions (<KatexMath math="e = 0.75" />) so masses cannot pass through each other
+                or invert springs.
               </li>
               <li>
                 <strong>Linear viscous damping:</strong> Real rail guides exhibit Coulomb dry

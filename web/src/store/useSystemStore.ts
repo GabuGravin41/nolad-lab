@@ -89,7 +89,7 @@ export const PRESETS: PresetDef[] = [
       c2: 0.005,
       forcingMode: 'none',
     },
-    initialState: [0.45, 0.0, 0.0, 0.0],
+    initialState: [0.28, 0.0, 0.0, 0.0],
   },
   {
     id: 'goldenModes',
