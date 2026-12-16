@@ -14,12 +14,18 @@ export const PILLAR_1_MODULES: TheoryModule[] = [
     usedInSystems: [
       { id: 'coupled-msd', label: '01 · Coupled MSD', to: '/systems/coupled-msd/model' },
       { id: 'pid-msd', label: '02 · PID MSD', to: '/systems/pid-msd/model' },
+      { id: 'flagship-12dof', label: '03 · 12-DOF Flagship', to: '/systems/flagship-12dof/model' },
     ],
     examples: [
       {
         label: 'System 01: Coupled 2-DOF Energy Exchange',
         description: 'Undamped normal-mode exchange showing conservation of total T + V.',
         to: '/systems/coupled-msd/lab?m1=5&m2=0.2&k1=19.2&k2=0.8&c1=0.02&c2=0.005',
+      },
+      {
+        label: 'System 03 (Flagship): 12-DOF Problem 7 Mechanism',
+        description: 'Full 12-coordinate multi-body Lagrangian simulation in frictionless mode.',
+        to: '/systems/flagship-12dof/lab?g=9.81&kscale=1.00&dscale=0.35&fric=0',
       },
     ],
     renderContent: () => (

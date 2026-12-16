@@ -9,6 +9,7 @@ use crate::controls::{
     compute_step_response,
 };
 use crate::systems::coupled_msd::CoupledMsd;
+use crate::systems::flagship_12dof::Flagship12Dof;
 use crate::systems::pid_msd::PidMsd;
 use crate::systems::DynamicalSystem;
 
@@ -204,5 +205,54 @@ impl PidMsdEngine {
 
     pub fn compute_root_locus(&self, k_max: f64, n_steps: usize) -> Vec<f64> {
         self.inner.compute_root_locus(k_max, n_steps)
+    }
+}
+
+/// WASM-exported engine for System 3: 12-DOF Coupled Exam Mechanism ("Problem 7").
+#[wasm_bindgen]
+pub struct Flagship12DofEngine {
+    inner: Flagship12Dof,
+}
+
+#[wasm_bindgen]
+impl Flagship12DofEngine {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self {
+            inner: Flagship12Dof::new(),
+        }
+    }
+
+    pub fn set_params(
+        &mut self,
+        gravity: f64,
+        stiffness_scale: f64,
+        damping_scale: f64,
+        ignore_friction: bool,
+    ) {
+        self.inner
+            .set_params(gravity, stiffness_scale, damping_scale, ignore_friction);
+    }
+
+    pub fn reset_canonical(&mut self) {
+        self.inner.reset_canonical();
+    }
+
+    pub fn apply_perturbation(&mut self) {
+        self.inner.apply_perturbation();
+    }
+
+    pub fn step(&mut self, dt: f64, drag_bob_x: f64, drag_bob_y: f64) {
+        self.inner.step(dt, drag_bob_x, drag_bob_y);
+    }
+
+    pub fn get_state(&self) -> Vec<f64> {
+        self.inner.snapshot()
+    }
+}
+
+impl Default for Flagship12DofEngine {
+    fn default() -> Self {
+        Self::new()
     }
 }

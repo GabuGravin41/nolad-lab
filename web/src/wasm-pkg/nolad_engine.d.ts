@@ -22,6 +22,20 @@ export class CoupledMsdEngine {
 }
 
 /**
+ * WASM-exported engine for System 3: 12-DOF Coupled Exam Mechanism ("Problem 7").
+ */
+export class Flagship12DofEngine {
+    free(): void;
+    [Symbol.dispose](): void;
+    apply_perturbation(): void;
+    get_state(): Float64Array;
+    constructor();
+    reset_canonical(): void;
+    set_params(gravity: number, stiffness_scale: number, damping_scale: number, ignore_friction: boolean): void;
+    step(dt: number, drag_bob_x: number, drag_bob_y: number): void;
+}
+
+/**
  * WASM-exported engine for System 2: 1-DOF Mass-Spring-Damper + PID Controller.
  */
 export class PidMsdEngine {
@@ -49,6 +63,7 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_coupledmsdengine_free: (a: number, b: number) => void;
+    readonly __wbg_flagship12dofengine_free: (a: number, b: number) => void;
     readonly __wbg_pidmsdengine_free: (a: number, b: number) => void;
     readonly coupledmsdengine_apply_impulse: (a: number, b: number, c: number) => void;
     readonly coupledmsdengine_compute_frequency_response: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
@@ -62,6 +77,12 @@ export interface InitOutput {
     readonly coupledmsdengine_reset: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly coupledmsdengine_set_params: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly coupledmsdengine_step: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly flagship12dofengine_apply_perturbation: (a: number) => void;
+    readonly flagship12dofengine_get_state: (a: number) => [number, number];
+    readonly flagship12dofengine_new: () => number;
+    readonly flagship12dofengine_reset_canonical: (a: number) => void;
+    readonly flagship12dofengine_set_params: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly flagship12dofengine_step: (a: number, b: number, c: number, d: number) => void;
     readonly pidmsdengine_apply_impulse: (a: number, b: number) => void;
     readonly pidmsdengine_compute_closed_loop_step: (a: number, b: number, c: number) => [number, number];
     readonly pidmsdengine_compute_open_loop_freq_resp: (a: number, b: number, c: number, d: number) => [number, number];

@@ -1,6 +1,10 @@
 import { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
+  useFlagshipQueryString,
+  useFlagshipUrlParamSync,
+} from '../store/useFlagshipStore';
+import {
   usePidParamsQueryString,
   usePidUrlParamSync,
 } from '../store/usePidStore';
@@ -37,17 +41,36 @@ export function Layout({ children }: LayoutProps) {
 
   useUrlParamSync(activeSystemId === 'coupled-msd' && activeTab !== null);
   usePidUrlParamSync(activeSystemId === 'pid-msd' && activeTab !== null);
+  useFlagshipUrlParamSync(activeSystemId === 'flagship-12dof' && activeTab !== null);
 
   const coupledQs = useParamsQueryString();
   const pidQs = usePidParamsQueryString();
-  const activeQueryString = activeSystemId === 'pid-msd' ? pidQs : coupledQs;
+  const flagshipQs = useFlagshipQueryString();
+  const activeQueryString =
+    activeSystemId === 'pid-msd'
+      ? pidQs
+      : activeSystemId === 'flagship-12dof'
+        ? flagshipQs
+        : coupledQs;
 
   const activeSystemLabel =
-    activeSystemId === 'pid-msd' ? '02 · PID MSD' : '01 · Coupled MSD';
+    activeSystemId === 'pid-msd'
+      ? '02 · PID MSD'
+      : activeSystemId === 'flagship-12dof'
+        ? '03 · 12-DOF Flagship'
+        : '01 · Coupled MSD';
 
   const subTabs = [
     { id: 'lab', label: 'Lab', to: `/systems/${activeSystemId}/lab?${activeQueryString}` },
-    { id: 'controls', label: 'Controls', to: `/systems/${activeSystemId}/controls?${activeQueryString}` },
+    ...(activeSystemId === 'flagship-12dof'
+      ? []
+      : [
+          {
+            id: 'controls',
+            label: 'Controls',
+            to: `/systems/${activeSystemId}/controls?${activeQueryString}`,
+          },
+        ]),
     { id: 'model', label: 'Model', to: `/systems/${activeSystemId}/model?${activeQueryString}` },
     { id: 'problems', label: 'Problems', to: `/systems/${activeSystemId}/problems?${activeQueryString}` },
   ];
@@ -186,6 +209,9 @@ export function Layout({ children }: LayoutProps) {
               </Link>
               <Link to={`/systems/pid-msd/lab?${pidQs}`} className="hover:text-[#1A1A1A]">
                 System 02 · PID + Root Locus
+              </Link>
+              <Link to={`/systems/flagship-12dof/lab?${flagshipQs}`} className="hover:text-[#1A1A1A]">
+                System 03 · 12-DOF Flagship
               </Link>
               <Link to={`/systems/${activeSystemId}/controls?${activeQueryString}`} className="hover:text-[#1A1A1A]">
                 Controls Suite

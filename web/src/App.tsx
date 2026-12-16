@@ -2,6 +2,9 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { CatalogPage } from './pages/CatalogPage';
 import { ControlsPage } from './pages/ControlsPage';
+import { FlagshipLabPage } from './pages/FlagshipLabPage';
+import { FlagshipModelPage } from './pages/FlagshipModelPage';
+import { FlagshipProblemsPage } from './pages/FlagshipProblemsPage';
 import { LabPage } from './pages/LabPage';
 import { PidControlsPage } from './pages/PidControlsPage';
 import { PidLabPage } from './pages/PidLabPage';
@@ -45,6 +48,19 @@ export function App() {
             element={<Navigate to="/systems/pid-msd/model" replace />}
           />
           <Route path="/systems/pid-msd/problems" element={<PidProblemsPage />} />
+
+          {/* System 03: Flagship 12-DOF Mechanism */}
+          <Route path="/systems/flagship-12dof/lab" element={<FlagshipLabPage />} />
+          <Route path="/systems/flagship-12dof/model" element={<FlagshipModelPage />} />
+          <Route path="/systems/flagship-12dof/problems" element={<FlagshipProblemsPage />} />
+          <Route
+            path="/systems/flagship-12dof/controls"
+            element={<Navigate to="/systems/flagship-12dof/model" replace />}
+          />
+          <Route
+            path="/systems/flagship-12dof/theory"
+            element={<Navigate to="/systems/flagship-12dof/model" replace />}
+          />
 
           {/* Legal & Governance */}
           <Route path="/terms" element={<TermsPage />} />

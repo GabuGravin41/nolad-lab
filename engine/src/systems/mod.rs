@@ -1,4 +1,5 @@
 pub mod coupled_msd;
+pub mod flagship_12dof;
 pub mod pid_msd;
 
 use crate::controls::StateSpace;

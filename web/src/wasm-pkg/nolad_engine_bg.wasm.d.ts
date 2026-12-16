@@ -2,6 +2,7 @@
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
 export const __wbg_coupledmsdengine_free: (a: number, b: number) => void;
+export const __wbg_flagship12dofengine_free: (a: number, b: number) => void;
 export const __wbg_pidmsdengine_free: (a: number, b: number) => void;
 export const coupledmsdengine_apply_impulse: (a: number, b: number, c: number) => void;
 export const coupledmsdengine_compute_frequency_response: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
@@ -15,6 +16,12 @@ export const coupledmsdengine_new: (a: number, b: number, c: number, d: number, 
 export const coupledmsdengine_reset: (a: number, b: number, c: number, d: number, e: number) => void;
 export const coupledmsdengine_set_params: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
 export const coupledmsdengine_step: (a: number, b: number, c: number, d: number, e: number) => void;
+export const flagship12dofengine_apply_perturbation: (a: number) => void;
+export const flagship12dofengine_get_state: (a: number) => [number, number];
+export const flagship12dofengine_new: () => number;
+export const flagship12dofengine_reset_canonical: (a: number) => void;
+export const flagship12dofengine_set_params: (a: number, b: number, c: number, d: number, e: number) => void;
+export const flagship12dofengine_step: (a: number, b: number, c: number, d: number) => void;
 export const pidmsdengine_apply_impulse: (a: number, b: number) => void;
 export const pidmsdengine_compute_closed_loop_step: (a: number, b: number, c: number) => [number, number];
 export const pidmsdengine_compute_open_loop_freq_resp: (a: number, b: number, c: number, d: number) => [number, number];

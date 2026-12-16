@@ -150,6 +150,61 @@ export class CoupledMsdEngine {
 if (Symbol.dispose) CoupledMsdEngine.prototype[Symbol.dispose] = CoupledMsdEngine.prototype.free;
 
 /**
+ * WASM-exported engine for System 3: 12-DOF Coupled Exam Mechanism ("Problem 7").
+ */
+export class Flagship12DofEngine {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        Flagship12DofEngineFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_flagship12dofengine_free(ptr, 0);
+    }
+    apply_perturbation() {
+        wasm.flagship12dofengine_apply_perturbation(this.__wbg_ptr);
+    }
+    /**
+     * @returns {Float64Array}
+     */
+    get_state() {
+        const ret = wasm.flagship12dofengine_get_state(this.__wbg_ptr);
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    constructor() {
+        const ret = wasm.flagship12dofengine_new();
+        this.__wbg_ptr = ret;
+        Flagship12DofEngineFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    reset_canonical() {
+        wasm.flagship12dofengine_reset_canonical(this.__wbg_ptr);
+    }
+    /**
+     * @param {number} gravity
+     * @param {number} stiffness_scale
+     * @param {number} damping_scale
+     * @param {boolean} ignore_friction
+     */
+    set_params(gravity, stiffness_scale, damping_scale, ignore_friction) {
+        wasm.flagship12dofengine_set_params(this.__wbg_ptr, gravity, stiffness_scale, damping_scale, ignore_friction);
+    }
+    /**
+     * @param {number} dt
+     * @param {number} drag_bob_x
+     * @param {number} drag_bob_y
+     */
+    step(dt, drag_bob_x, drag_bob_y) {
+        wasm.flagship12dofengine_step(this.__wbg_ptr, dt, drag_bob_x, drag_bob_y);
+    }
+}
+if (Symbol.dispose) Flagship12DofEngine.prototype[Symbol.dispose] = Flagship12DofEngine.prototype.free;
+
+/**
  * WASM-exported engine for System 2: 1-DOF Mass-Spring-Damper + PID Controller.
  */
 export class PidMsdEngine {
@@ -342,6 +397,9 @@ function __wbg_get_imports() {
 const CoupledMsdEngineFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_coupledmsdengine_free(ptr, 1));
+const Flagship12DofEngineFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_flagship12dofengine_free(ptr, 1));
 const PidMsdEngineFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_pidmsdengine_free(ptr, 1));

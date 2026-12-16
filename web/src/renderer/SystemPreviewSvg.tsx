@@ -102,3 +102,46 @@ export function PlannedPreviewSvg({ kind }: { kind: 'pid' | 'pendulum' | 'motor'
     </svg>
   );
 }
+
+export function Flagship12DofPreviewSvg() {
+  return (
+    <svg viewBox="0 0 300 130" className="w-full h-32 bg-[#F8F7F2] rounded border border-[#D8D5CC]">
+      {/* Ceiling */}
+      <line x1="28" y1="14" x2="245" y2="14" stroke="#1A1A1A" strokeWidth="1.6" />
+      {[36, 54, 72, 90, 108, 126, 144, 162, 180, 198, 216, 234].map((x) => (
+        <line key={x} x1={x} y1="14" x2={x + 6} y2="8" stroke="#1A1A1A" strokeWidth="0.9" />
+      ))}
+
+      {/* Struts */}
+      <line x1="62" y1="14" x2="66" y2="54" stroke="#1A1A1A" strokeWidth="1.2" />
+      <line x1="210" y1="14" x2="206" y2="58" stroke="#3B6E8C" strokeWidth="1.2" strokeDasharray="3 2" />
+
+      {/* Tilted main beam */}
+      <polygon points="56,52 214,57 213,65 55,60" fill="#EFECE4" stroke="#1A1A1A" strokeWidth="1.5" />
+
+      {/* Rolling disk m2 + mass m3 + m4 */}
+      <circle cx="116" cy="40" r="14" fill="#EFECE4" stroke="#1A1A1A" strokeWidth="1.4" />
+      <circle cx="122" cy="45" r="3" fill="#B83A3A" />
+      <rect x="162" y="42" width="22" height="14" fill="#EFECE4" stroke="#1A1A1A" strokeWidth="1.2" />
+      <rect x="166" y="21" width="14" height="11" fill="#F4DFDD" stroke="#B83A3A" strokeWidth="1.2" />
+      <line x1="173" y1="32" x2="173" y2="42" stroke="#B83A3A" strokeWidth="1.1" />
+
+      {/* Pulley + m5 + k4 */}
+      <circle cx="222" cy="60" r="8" fill="#EFECE4" stroke="#1A1A1A" strokeWidth="1.2" />
+      <line x1="230" y1="60" x2="230" y2="82" stroke="#1A1A1A" strokeWidth="1.1" />
+      <rect x="223" y="82" width="14" height="14" fill="#EFECE4" stroke="#1A1A1A" strokeWidth="1.2" />
+      <line x1="230" y1="96" x2="230" y2="116" stroke="#4A7C59" strokeWidth="1.2" />
+      <line x1="216" y1="116" x2="244" y2="116" stroke="#1A1A1A" strokeWidth="1.3" />
+
+      {/* Meshing gears under beam */}
+      <circle cx="92" cy="76" r="11" fill="#EFECE4" stroke="#1A1A1A" strokeWidth="1.3" strokeDasharray="3 2" />
+      <circle cx="110" cy="76" r="7" fill="#DFECF2" stroke="#3B6E8C" strokeWidth="1.2" strokeDasharray="2 2" />
+
+      {/* Double pendulum + collar + bob m8 trail */}
+      <path d="M 140 62 L 154 90 L 136 113" fill="none" stroke="#1A1A1A" strokeWidth="1.3" />
+      <rect x="142" y="72" width="8" height="10" transform="rotate(-25 146 77)" fill="#E2ECE5" stroke="#4A7C59" strokeWidth="1.1" />
+      <path d="M 96 105 C 122 124, 178 122, 166 100 C 154 84, 118 92, 136 113" fill="none" stroke="#B83A3A" strokeOpacity="0.4" strokeWidth="1" />
+      <circle cx="136" cy="113" r="5" fill="#B83A3A" stroke="#1A1A1A" strokeWidth="1.1" />
+    </svg>
+  );
+}

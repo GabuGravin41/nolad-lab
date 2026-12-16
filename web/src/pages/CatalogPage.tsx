@@ -1,12 +1,17 @@
 import { Link } from 'react-router-dom';
-import { CoupledMsdPreviewSvg, PlannedPreviewSvg } from '../renderer/SystemPreviewSvg';
+import {
+  CoupledMsdPreviewSvg,
+  Flagship12DofPreviewSvg,
+  PlannedPreviewSvg,
+} from '../renderer/SystemPreviewSvg';
+import { useFlagshipQueryString } from '../store/useFlagshipStore';
 import { usePidParamsQueryString } from '../store/usePidStore';
 import { useParamsQueryString } from '../store/useSystemStore';
 
 const ROADMAP_SYSTEMS = [
   {
     id: 'inverted-pendulum',
-    num: '03',
+    num: '04',
     title: 'Inverted Pendulum on Cart',
     tags: ['Nonlinear', 'Jacobian Linearization', 'RHP Pole'],
     kind: 'pendulum' as const,
@@ -14,7 +19,7 @@ const ROADMAP_SYSTEMS = [
   },
   {
     id: 'dc-motor-gear',
-    num: '04',
+    num: '05',
     title: 'DC Motor + Gear Train + Inertial Load',
     tags: ['Electromechanical', 'Gear Ratio N', 'Bode/Nyquist'],
     kind: 'motor' as const,
@@ -22,7 +27,7 @@ const ROADMAP_SYSTEMS = [
   },
   {
     id: 'eccentric-disk',
-    num: '05',
+    num: '06',
     title: 'Rolling Disk with Eccentric Mass & Spring',
     tags: ['Coupled Translation-Rotation', 'No-Slip Constraint'],
     kind: 'disk' as const,
@@ -33,6 +38,7 @@ const ROADMAP_SYSTEMS = [
 export function CatalogPage() {
   const qs = useParamsQueryString();
   const pidQs = usePidParamsQueryString();
+  const flagshipQs = useFlagshipQueryString();
 
   return (
     <div className="space-y-10">
@@ -65,6 +71,12 @@ export function CatalogPage() {
               Open System 02 PID →
             </Link>
             <Link
+              to={`/systems/flagship-12dof/lab?${flagshipQs}`}
+              className="rounded-md border border-[#B83A3A] bg-[#F4DFDD]/70 px-4 py-2 text-sm font-medium text-[#B83A3A] hover:bg-[#F4DFDD] transition-colors"
+            >
+              Open 12-DOF Flagship →
+            </Link>
+            <Link
               to="/theory"
               className="rounded-md border border-[#3B6E8C] bg-[#DFECF2]/70 px-4 py-2 text-sm font-medium text-[#3B6E8C] hover:bg-[#DFECF2] transition-colors"
             >
@@ -86,7 +98,7 @@ export function CatalogPage() {
           <h2 className="font-exam text-xl font-semibold text-[#1A1A1A]">
             Canonical Systems
           </h2>
-          <span className="text-xs text-[#6E6B63]">2 implemented · 3 planned</span>
+          <span className="text-xs text-[#6E6B63]">3 implemented · 3 planned</span>
         </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -197,6 +209,59 @@ export function CatalogPage() {
               </Link>
               <Link
                 to={`/systems/pid-msd/problems?${pidQs}`}
+                className="rounded border border-[#D8D5CC] bg-[#F8F7F2] py-1.5 text-[#1A1A1A] hover:border-[#1A1A1A]"
+              >
+                Problems
+              </Link>
+            </div>
+          </article>
+
+          {/* System 03 Flagship Live Card */}
+          <article className="flex flex-col justify-between rounded-xl border-2 border-[#B83A3A] bg-white p-5 shadow-xs">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="font-code text-xs font-semibold text-[#B83A3A]">
+                  SYSTEM 03 · FLAGSHIP
+                </span>
+                <span className="rounded-full bg-[#E2ECE5] px-2.5 py-0.5 text-[11px] font-semibold text-[#4A7C59]">
+                  LIVE · WASM
+                </span>
+              </div>
+              <Flagship12DofPreviewSvg />
+              <h3 className="font-exam text-lg font-semibold text-[#1A1A1A]">
+                12-DOF Coupled Exam Mechanism (Problem 7)
+              </h3>
+              <p className="text-xs leading-relaxed text-[#6E6B63]">
+                Full multi-body Euler–Lagrange assembly: tilting beam, eccentric rolling disk,
+                pulley-cable block, meshing gear pair, and telescoping collar double pendulum.
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {['12-DOF Nonlinear', 'Euler–Lagrange', '24-State RK4', 'Drag Bob m₈'].map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded border border-[#D8D5CC] bg-[#F8F7F2] px-2 py-0.5 text-[11px] text-[#6E6B63]"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-5 grid grid-cols-3 gap-1.5 border-t border-[#EFECE4] pt-3 text-center text-xs font-medium">
+              <Link
+                to={`/systems/flagship-12dof/lab?${flagshipQs}`}
+                className="rounded bg-[#B83A3A] py-1.5 text-white hover:bg-[#9E2F2F]"
+              >
+                Lab
+              </Link>
+              <Link
+                to={`/systems/flagship-12dof/model?${flagshipQs}`}
+                className="rounded border border-[#D8D5CC] bg-[#F8F7F2] py-1.5 text-[#1A1A1A] hover:border-[#1A1A1A]"
+              >
+                Model
+              </Link>
+              <Link
+                to={`/systems/flagship-12dof/problems?${flagshipQs}`}
                 className="rounded border border-[#D8D5CC] bg-[#F8F7F2] py-1.5 text-[#1A1A1A] hover:border-[#1A1A1A]"
               >
                 Problems
