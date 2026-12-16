@@ -1,0 +1,188 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+:root {
+  --bg-paper: #F8F7F2;
+  --bg-surface: #EFECE4;
+  --bg-raised: #FFFFFF;
+  --ink-primary: #1A1A1A;
+  --ink-muted: #6E6B63;
+  --ink-faint: #9B978C;
+  --grid-line: #D8D5CC;
+  --grid-strong: #C2BEB2;
+  --accent-crimson: #B83A3A;
+  --accent-crimson-soft: rgba(184, 58, 58, 0.11);
+  --accent-slate: #3B6E8C;
+  --accent-slate-soft: rgba(59, 110, 140, 0.11);
+  --accent-sage: #4A7C59;
+  --accent-sage-soft: rgba(74, 124, 89, 0.12);
+
+  --font-serif: "STIX Two Text", "Latin Modern Roman", Georgia, Cambria, serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  color-scheme: light;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-paper);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.font-exam {
+  font-family: var(--font-serif);
+}
+
+.font-ui {
+  font-family: var(--font-sans);
+}
+
+.font-code {
+  font-family: var(--font-mono);
+}
+
+/* Paper-and-ink range input */
+input[type="range"].exam-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--grid-line);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].exam-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--bg-raised);
+  border: 2px solid var(--slider-accent, var(--ink-primary));
+  box-shadow: 0 1px 2px rgba(26, 26, 26, 0.16);
+  transition: transform 0.12s ease;
+}
+
+input[type="range"].exam-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+}
+
+input[type="range"].exam-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--bg-raised);
+  border: 2px solid var(--slider-accent, var(--ink-primary));
+  box-shadow: 0 1px 2px rgba(26, 26, 26, 0.16);
+  cursor: pointer;
+}
+
+/* Collapsible theory accordions (Nolad lineage) */
+.deep {
+  --deep-color: var(--ink-primary);
+  --deep-soft: var(--bg-surface);
+  border: 1px solid var(--grid-line);
+  border-left: 3px solid var(--deep-color);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  transition: border-color 0.15s ease;
+}
+
+.deep-model {
+  --deep-color: var(--ink-primary);
+  --deep-soft: var(--bg-surface);
+}
+
+.deep-lagrangian {
+  --deep-color: var(--accent-crimson);
+  --deep-soft: var(--accent-crimson-soft);
+}
+
+.deep-statespace {
+  --deep-color: var(--accent-slate);
+  --deep-soft: var(--accent-slate-soft);
+}
+
+.deep-tf {
+  --deep-color: var(--accent-sage);
+  --deep-soft: var(--accent-sage-soft);
+}
+
+.deep > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1.1rem;
+  user-select: none;
+  border-radius: 6px;
+}
+
+.deep > summary::-webkit-details-marker {
+  display: none;
+}
+
+.deep > summary:hover {
+  background: var(--deep-soft);
+}
+
+.deep[open] > summary {
+  border-bottom: 1px solid var(--grid-line);
+  border-radius: 6px 6px 0 0;
+}
+
+.deep-badge {
+  flex: none;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--deep-color);
+  background: var(--deep-soft);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+.deep-title {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  flex: 1;
+}
+
+.deep-chevron {
+  color: var(--ink-muted);
+  transition: transform 0.16s ease;
+}
+
+.deep[open] > summary .deep-chevron {
+  transform: rotate(90deg);
+}
+
+.deep-body {
+  padding: 1.1rem 1.25rem 1.3rem;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  line-height: 1.72;
+  color: var(--ink-primary);
+}
+
+.deep-body .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0;
+}

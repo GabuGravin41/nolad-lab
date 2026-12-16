@@ -1,0 +1,159 @@
+import { ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import {
+  useParamsQueryString,
+  useUrlParamSync,
+} from '../store/useSystemStore';
+
+export function NoladLogo() {
+  return (
+    <span className="inline-flex items-center gap-2.5">
+      <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="12" cy="16" r="9" fill="none" stroke="#B83A3A" strokeWidth="2" />
+        <circle cx="20" cy="16" r="9" fill="none" stroke="#1A1A1A" strokeWidth="2" />
+      </svg>
+      <span className="font-exam text-lg font-semibold tracking-tight text-[#1A1A1A]">
+        Nolad <span className="text-[#B83A3A]">Lab</span>
+      </span>
+    </span>
+  );
+}
+
+interface LayoutProps {
+  children: ReactNode;
+}
+
+export function Layout({ children }: LayoutProps) {
+  useUrlParamSync();
+  const location = useLocation();
+  const queryString = useParamsQueryString();
+
+  const sysMatch = location.pathname.match(/^\/systems\/([^/]+)\/(lab|controls|theory)/);
+  const activeSystemId = sysMatch?.[1] ?? 'coupled-msd';
+  const activeTab = sysMatch?.[2] ?? null;
+
+  const subTabs = [
+    { id: 'lab', label: 'Lab', to: `/systems/${activeSystemId}/lab?${queryString}` },
+    { id: 'controls', label: 'Controls', to: `/systems/${activeSystemId}/controls?${queryString}` },
+    { id: 'theory', label: 'Theory', to: `/systems/${activeSystemId}/theory?${queryString}` },
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F8F7F2] text-[#1A1A1A]">
+      <header className="sticky top-0 z-40 border-b border-[#D8D5CC] bg-[#F8F7F2]/90 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:px-6">
+          <Link to="/systems" className="no-underline shrink-0" aria-label="Nolad Lab Systems">
+            <NoladLogo />
+          </Link>
+
+          <nav className="flex items-center gap-1 ml-2" aria-label="Primary">
+            <Link
+              to="/systems"
+              className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
+                location.pathname === '/' || location.pathname === '/systems'
+                  ? 'bg-[#EFECE4] text-[#1A1A1A]'
+                  : 'text-[#6E6B63] hover:bg-[#EFECE4]/70 hover:text-[#1A1A1A]'
+              }`}
+            >
+              Systems
+            </Link>
+
+            <span className="mx-1 text-[#D8D5CC] select-none">|</span>
+
+            {subTabs.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <Link
+                  key={tab.id}
+                  to={tab.to}
+                  className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-[#1A1A1A] text-[#F8F7F2]'
+                      : 'text-[#6E6B63] hover:bg-[#EFECE4] hover:text-[#1A1A1A]'
+                  }`}
+                >
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="ml-auto hidden items-center gap-4 text-xs text-[#6E6B63] md:flex">
+            <a
+              href="https://nolad.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#1A1A1A] transition-colors"
+            >
+              Nolad ↗
+            </a>
+            <a
+              href="https://hausdorff-space.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#B83A3A] transition-colors font-medium"
+            >
+              A Hausdorff Space project ↗
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
+        {children}
+      </main>
+
+      <footer className="mt-16 border-t border-[#D8D5CC] bg-[#EFECE4]/65">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 text-xs text-[#6E6B63] sm:px-6 md:grid-cols-3">
+          <div className="space-y-1.5">
+            <NoladLogo />
+            <p className="leading-relaxed">
+              Interactive Engineering Mechanics &amp; Control Systems powered by Rust + WebAssembly.
+              A child project of{' '}
+              <a
+                href="https://hausdorff-space.vercel.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#1A1A1A] underline underline-offset-2"
+              >
+                Hausdorff Space
+              </a>
+              .
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <p className="font-semibold uppercase tracking-wider text-[#1A1A1A]">Explore</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              <Link to="/systems" className="hover:text-[#1A1A1A]">
+                Catalog
+              </Link>
+              <Link to={`/systems/coupled-msd/lab?${queryString}`} className="hover:text-[#1A1A1A]">
+                Interactive Lab
+              </Link>
+              <Link to={`/systems/coupled-msd/controls?${queryString}`} className="hover:text-[#1A1A1A]">
+                Controls &amp; Bode
+              </Link>
+              <Link to={`/systems/coupled-msd/theory?${queryString}`} className="hover:text-[#1A1A1A]">
+                Theory &amp; Lagrangian
+              </Link>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <p className="font-semibold uppercase tracking-wider text-[#1A1A1A]">Open Source &amp; Licences</p>
+            <p className="leading-relaxed">
+              Derivations &amp; schematics: CC BY 4.0. Simulation &amp; UI code: MIT.{' '}
+              <a
+                href="https://github.com/GabuGravin41/nolad-lab"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#1A1A1A] underline underline-offset-2"
+              >
+                GitHub ↗
+              </a>
+            </p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

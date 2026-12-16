@@ -1,0 +1,19 @@
+# Rust build artifacts (keep web/src/wasm-pkg tracked for static Vercel builds!)
+engine/target/
+**/*.rs.bk
+
+# Node / Vite
+web/node_modules/
+web/dist/
+web/.vite/
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+
+# Environment files
+.env
+.env.*
+!.env.example

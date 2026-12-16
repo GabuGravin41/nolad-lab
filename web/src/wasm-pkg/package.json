@@ -1,0 +1,16 @@
+{
+  "name": "nolad-engine",
+  "type": "module",
+  "description": "Rust/WASM numerical physics and linear control systems engine for Nolad Lab",
+  "version": "0.1.0",
+  "files": [
+    "nolad_engine_bg.wasm",
+    "nolad_engine.js",
+    "nolad_engine.d.ts"
+  ],
+  "main": "nolad_engine.js",
+  "types": "nolad_engine.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

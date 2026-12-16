@@ -1,0 +1,17 @@
+[package]
+name = "nolad-engine"
+version = "0.1.0"
+edition = "2021"
+description = "Rust/WASM numerical physics and linear control systems engine for Nolad Lab"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wasm-bindgen = "0.2"
+nalgebra = "0.33"
+num-complex = "0.4"
+
+[profile.release]
+opt-level = "s"
+lto = true
