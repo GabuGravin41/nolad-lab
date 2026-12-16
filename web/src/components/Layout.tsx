@@ -38,6 +38,7 @@ export function Layout({ children }: LayoutProps) {
   const activeTab = sysMatch?.[2] ?? null;
   const isLabWorkbench = activeTab === 'lab';
   const isTheoryRoute = location.pathname === '/theory' || location.pathname.startsWith('/theory/');
+  const isContributeRoute = location.pathname === '/contribute';
 
   useUrlParamSync(activeSystemId === 'coupled-msd' && activeTab !== null);
   usePidUrlParamSync(activeSystemId === 'pid-msd' && activeTab !== null);
@@ -114,6 +115,17 @@ export function Layout({ children }: LayoutProps) {
               }`}
             >
               Theory
+            </Link>
+
+            <Link
+              to="/contribute"
+              className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors shrink-0 ${
+                isContributeRoute
+                  ? 'bg-[#1A1A1A] text-[#F8F7F2]'
+                  : 'text-[#6E6B63] hover:bg-[#EFECE4]/70 hover:text-[#1A1A1A]'
+              }`}
+            >
+              Contribute
             </Link>
 
             {activeTab && (
@@ -245,6 +257,9 @@ export function Layout({ children }: LayoutProps) {
               </Link>
               <Link to={`/systems/${activeSystemId}/problems?${activeQueryString}`} className="hover:text-[#1A1A1A]">
                 Problems
+              </Link>
+              <Link to="/contribute" className="hover:text-[#1A1A1A]">
+                Contribute &amp; Class Use
               </Link>
               <a
                 href="https://nolad-sigma.vercel.app"

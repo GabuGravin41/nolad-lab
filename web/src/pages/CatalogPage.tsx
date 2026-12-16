@@ -298,20 +298,30 @@ export function CatalogPage() {
                   ))}
                 </div>
               </div>
+              <div className="mt-4 border-t border-[#D8D5CC]/70 pt-2.5">
+                <a
+                  href="https://github.com/GabuGravin41/nolad-lab/issues/new?template=new-system.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-medium text-[#3B6E8C] hover:underline underline-offset-2"
+                >
+                  Claim or propose on GitHub ↗
+                </a>
+              </div>
             </article>
           ))}
         </div>
       </section>
 
-      {/* Phase 2 Examiner Authoring */}
-      <section className="rounded-xl border border-dashed border-[#C2BEB2] bg-[#EFECE4]/50 p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      {/* Phase 2 Examiner Authoring & Classroom Adoption */}
+      <section className="rounded-xl border border-dashed border-[#C2BEB2] bg-[#EFECE4]/50 p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="max-w-2xl space-y-1.5">
             <span className="font-code text-xs font-semibold uppercase tracking-wider text-[#B83A3A]">
-              Phase 2 · Authoring Pipeline
+              Phase 2 · Authoring &amp; Collaboration
             </span>
             <h2 className="font-exam text-xl font-semibold text-[#1A1A1A]">
-              Declarative Mechanism Compiler
+              Declarative Mechanism Compiler &amp; Open Contributions
             </h2>
             <p className="text-xs leading-relaxed text-[#6E6B63] sm:text-sm">
               Planned support for multi-DOF mechanisms specified via JSON descriptors (
@@ -323,6 +333,12 @@ export function CatalogPage() {
               SymPy into equations of motion, LaTeX solutions, and shareable parameter URLs.
             </p>
           </div>
+          <Link
+            to="/contribute"
+            className="shrink-0 rounded-md bg-[#1A1A1A] px-4 py-2 text-xs font-medium text-[#F8F7F2] hover:bg-[#333] transition-colors"
+          >
+            Contribute &amp; Class Use →
+          </Link>
         </div>
       </section>
 

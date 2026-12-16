@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { CatalogPage } from './pages/CatalogPage';
+import { ContributePage } from './pages/ContributePage';
 import { ControlsPage } from './pages/ControlsPage';
 import { FlagshipLabPage } from './pages/FlagshipLabPage';
 import { FlagshipModelPage } from './pages/FlagshipModelPage';
@@ -62,7 +63,8 @@ export function App() {
             element={<Navigate to="/systems/flagship-12dof/model" replace />}
           />
 
-          {/* Legal & Governance */}
+          {/* Collaboration & Legal */}
+          <Route path="/contribute" element={<ContributePage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
 
