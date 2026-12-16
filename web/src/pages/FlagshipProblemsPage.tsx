@@ -51,10 +51,10 @@ function NumericCheck({
   return (
     <form
       onSubmit={check}
-      className="flex flex-wrap items-center gap-2 rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-3 py-2 text-xs"
+      className="flex flex-col items-stretch gap-2 rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-3 py-2 text-xs sm:flex-row sm:flex-wrap sm:items-center"
     >
       <span className="font-ui font-medium text-[#1A1A1A]">{prompt}</span>
-      <div className="ml-auto flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
         <input
           type="text"
           inputMode="decimal"
@@ -170,7 +170,7 @@ export function FlagshipProblemsPage() {
       <div className="space-y-6">
         {/* P01 */}
         {show('easy') && (
-          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemHeader
               num="01"
               diff="easy"
@@ -178,9 +178,12 @@ export function FlagshipProblemsPage() {
               topics={['Generalized coordinates', 'State dimension']}
             />
             <div className="font-exam space-y-2 text-[1.02rem] leading-relaxed">
+              <p>The configuration vector listed on the exam figure is:</p>
+              <KatexMath
+                display
+                math={String.raw`\mathbf{q}(t) = [z,\ \beta,\ \varphi,\ x,\ \psi,\ y,\ u,\ w,\ \theta_6,\ \theta_7,\ \theta_8,\ s]^T \in \mathbb{R}^{12}`}
+              />
               <p>
-                The configuration vector listed on the exam figure is{' '}
-                <KatexMath math="\mathbf{q}(t) = [z,\ \beta,\ \varphi,\ x,\ \psi,\ y,\ u,\ w,\ \theta_6,\ \theta_7,\ \theta_8,\ s]^T" />.
                 Suppose one pure kinematic meshing relation{' '}
                 <KatexMath math="\theta_p = (N_1/N_2)\theta_6" /> eliminates the pinion angle while
                 all other springs deform freely. Determine the number of independent second-order
@@ -212,7 +215,7 @@ export function FlagshipProblemsPage() {
 
         {/* P02 */}
         {show('moderate') && (
-          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemHeader
               num="02"
               diff="moderate"
@@ -234,7 +237,7 @@ export function FlagshipProblemsPage() {
               <NumericCheck prompt="Reflected gear inertia J_eq:" unit="kg·m²" expected={0.765} tolAbs={0.01} />
               <NumericCheck prompt="Disk rotational coefficient I_psi:" unit="kg·m²" expected={0.205} tolAbs={0.005} />
             </div>
-            <DeepSection badge="Solution" title="Kinetic energy factorization" variant="solution">
+            <DeepSection badge="Solution" title="Kinetic energy factorization & linear inertance" variant="solution">
               <KatexMath
                 display
                 math={String.raw`J_{\text{eq}} = J_6 + J_p\left(\frac{N_1}{N_2}\right)^2 = 0.45 + 0.14(1.5)^2 = 0.765\text{ kg}\cdot\text{m}^2`}
@@ -243,13 +246,18 @@ export function FlagshipProblemsPage() {
                 display
                 math={String.raw`I_\psi = \frac{1}{2}m_2 R^2 + m_2 e^2 = 0.8(0.42)^2 + 1.6(0.20)^2 = 0.14112 + 0.064 = 0.20512\text{ kg}\cdot\text{m}^2`}
               />
+              <p className="text-sm leading-relaxed text-[#6E6B63]">
+                Across the rack pitch radius <KatexMath math="R_6 = 0.18\text{ m}" />, this reflected
+                inertia behaves linearly as an inerter of effective inertance{' '}
+                <KatexMath math="b_{\text{eff}} = J_{\text{eq}}/R_6^2 = 0.765/(0.18)^2 \approx 23.6\text{ kg}" />.
+              </p>
             </DeepSection>
           </article>
         )}
 
         {/* P03 */}
         {show('moderate') && (
-          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemHeader
               num="03"
               diff="moderate"
@@ -298,7 +306,7 @@ export function FlagshipProblemsPage() {
 
         {/* P04 */}
         {show('difficult') && (
-          <article className="space-y-4 rounded-xl border border-[#B83A3A]/35 bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#B83A3A]/35 bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemHeader
               num="04"
               diff="difficult"

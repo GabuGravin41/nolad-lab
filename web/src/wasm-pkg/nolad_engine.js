@@ -185,21 +185,38 @@ export class Flagship12DofEngine {
         wasm.flagship12dofengine_reset_canonical(this.__wbg_ptr);
     }
     /**
+     * @param {number} mode
+     * @param {number} torque_amp
+     * @param {number} torque_freq
+     */
+    set_gear_drive(mode, torque_amp, torque_freq) {
+        wasm.flagship12dofengine_set_gear_drive(this.__wbg_ptr, mode, torque_amp, torque_freq);
+    }
+    /**
+     * @param {number} lock_mask
+     */
+    set_locks(lock_mask) {
+        wasm.flagship12dofengine_set_locks(this.__wbg_ptr, lock_mask);
+    }
+    /**
      * @param {number} gravity
      * @param {number} stiffness_scale
      * @param {number} damping_scale
      * @param {boolean} ignore_friction
+     * @param {number} j6
+     * @param {number} gear_ratio
      */
-    set_params(gravity, stiffness_scale, damping_scale, ignore_friction) {
-        wasm.flagship12dofengine_set_params(this.__wbg_ptr, gravity, stiffness_scale, damping_scale, ignore_friction);
+    set_params(gravity, stiffness_scale, damping_scale, ignore_friction, j6, gear_ratio) {
+        wasm.flagship12dofengine_set_params(this.__wbg_ptr, gravity, stiffness_scale, damping_scale, ignore_friction, j6, gear_ratio);
     }
     /**
      * @param {number} dt
-     * @param {number} drag_bob_x
-     * @param {number} drag_bob_y
+     * @param {number} drag_body
+     * @param {number} drag_fx
+     * @param {number} drag_fy
      */
-    step(dt, drag_bob_x, drag_bob_y) {
-        wasm.flagship12dofengine_step(this.__wbg_ptr, dt, drag_bob_x, drag_bob_y);
+    step(dt, drag_body, drag_fx, drag_fy) {
+        wasm.flagship12dofengine_step(this.__wbg_ptr, dt, drag_body, drag_fx, drag_fy);
     }
 }
 if (Symbol.dispose) Flagship12DofEngine.prototype[Symbol.dispose] = Flagship12DofEngine.prototype.free;

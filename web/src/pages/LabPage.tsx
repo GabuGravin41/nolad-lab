@@ -58,9 +58,6 @@ export function LabPage() {
     }
   };
 
-  const effectiveSplit =
-    focusedPane === 'stage' ? 0.78 : focusedPane === 'curves' ? 0.22 : splitRatio;
-
   const startPaneDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     const area = splitAreaRef.current;
@@ -159,7 +156,7 @@ export function LabPage() {
             Pluck
           </button>
 
-          <div className="hidden sm:flex items-center gap-1 rounded border border-[#D8D5CC] bg-white p-0.5 ml-1">
+          <div className="ml-0.5 flex items-center gap-1 rounded border border-[#D8D5CC] bg-white p-0.5">
             {[0.25, 0.5, 1.0, 2.0].map((sp) => (
               <button
                 key={sp}
@@ -242,8 +239,14 @@ export function LabPage() {
           }`}
         >
           <div
-            style={{ flexBasis: `${effectiveSplit * 100}%` }}
-            className="shrink-0 min-h-0 min-w-0"
+            style={focusedPane === 'none' ? { flexBasis: `${splitRatio * 100}%` } : undefined}
+            className={
+              focusedPane === 'curves'
+                ? 'hidden'
+                : focusedPane === 'stage'
+                  ? 'flex-1 min-h-0 min-w-0 overflow-hidden'
+                  : 'shrink-0 min-h-0 min-w-0 overflow-hidden'
+            }
           >
             <CoupledMsdStage
               historyRef={historyRef}
@@ -263,6 +266,8 @@ export function LabPage() {
               setSplitRatio(0.52);
             }}
             className={`group shrink-0 flex items-center justify-center select-none touch-none transition-colors hover:bg-[#B83A3A]/15 ${
+              focusedPane !== 'none' ? 'hidden ' : ''
+            }${
               orientation === 'stacked'
                 ? 'h-2.5 w-full cursor-row-resize'
                 : 'w-2.5 h-full cursor-col-resize'
@@ -275,7 +280,13 @@ export function LabPage() {
             />
           </div>
 
-          <div className="flex-1 min-h-0 min-w-0">
+          <div
+            className={
+              focusedPane === 'stage'
+                ? 'hidden'
+                : 'flex-1 min-h-0 min-w-0 overflow-hidden'
+            }
+          >
             <SparklineGrid
               historyRef={historyRef}
               isExpanded={focusedPane === 'curves'}

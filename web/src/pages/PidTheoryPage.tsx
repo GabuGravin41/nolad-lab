@@ -238,7 +238,7 @@ export function PidTheoryPage() {
       </DeepSection>
 
       {/* References & Foundations */}
-      <section className="rounded-xl border border-[#D8D5CC] bg-white p-5 space-y-4 shadow-2xs">
+      <section className="min-w-0 overflow-x-clip rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-5 space-y-4 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="font-code text-[11px] font-semibold uppercase tracking-wider text-[#3B6E8C]">

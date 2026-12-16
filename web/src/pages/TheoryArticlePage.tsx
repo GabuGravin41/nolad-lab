@@ -43,7 +43,7 @@ export function TheoryArticlePage() {
       </div>
 
       {/* Main content */}
-      <article className="rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs sm:p-8">
+      <article className="min-w-0 overflow-x-clip rounded-xl border border-[#D8D5CC] bg-white p-4 shadow-2xs sm:p-8">
         {mod.renderContent()}
       </article>
 

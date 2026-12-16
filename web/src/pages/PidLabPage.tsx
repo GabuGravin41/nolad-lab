@@ -51,9 +51,6 @@ export function PidLabPage() {
     }
   };
 
-  const effectiveSplit =
-    focusedPane === 'stage' ? 0.78 : focusedPane === 'curves' ? 0.22 : splitRatio;
-
   const startPaneDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     const area = splitAreaRef.current;
@@ -152,7 +149,7 @@ export function PidLabPage() {
             Impulse
           </button>
 
-          <div className="ml-1 hidden items-center gap-1 rounded border border-[#D8D5CC] bg-white p-0.5 sm:flex">
+          <div className="ml-0.5 flex items-center gap-1 rounded border border-[#D8D5CC] bg-white p-0.5">
             {[0.25, 0.5, 1.0, 2.0].map((sp) => (
               <button
                 key={sp}
@@ -242,8 +239,14 @@ export function PidLabPage() {
           }`}
         >
           <div
-            style={{ flexBasis: `${effectiveSplit * 100}%` }}
-            className="min-h-0 min-w-0 shrink-0"
+            style={focusedPane === 'none' ? { flexBasis: `${splitRatio * 100}%` } : undefined}
+            className={
+              focusedPane === 'curves'
+                ? 'hidden'
+                : focusedPane === 'stage'
+                  ? 'min-h-0 min-w-0 flex-1 overflow-hidden'
+                  : 'min-h-0 min-w-0 shrink-0 overflow-hidden'
+            }
           >
             <PidMsdStage
               historyRef={historyRef}
@@ -264,6 +267,8 @@ export function PidLabPage() {
               setSplitRatio(0.5);
             }}
             className={`group flex shrink-0 touch-none select-none items-center justify-center transition-colors hover:bg-[#B83A3A]/15 ${
+              focusedPane !== 'none' ? 'hidden ' : ''
+            }${
               orientation === 'stacked'
                 ? 'h-2.5 w-full cursor-row-resize'
                 : 'h-full w-2.5 cursor-col-resize'
@@ -276,7 +281,13 @@ export function PidLabPage() {
             />
           </div>
 
-          <div className="min-h-0 min-w-0 flex-1">
+          <div
+            className={
+              focusedPane === 'stage'
+                ? 'hidden'
+                : 'min-h-0 min-w-0 flex-1 overflow-hidden'
+            }
+          >
             <PidSparklineGrid
               historyRef={historyRef}
               uMax={params.uMax}

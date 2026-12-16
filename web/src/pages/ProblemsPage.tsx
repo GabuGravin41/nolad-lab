@@ -161,10 +161,10 @@ function NumericCheck({
   return (
     <form
       onSubmit={check}
-      className="flex flex-wrap items-center gap-2 rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-3 py-2 text-xs"
+      className="flex flex-col items-stretch gap-2 rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-3 py-2 text-xs sm:flex-row sm:flex-wrap sm:items-center"
     >
       <span className="font-ui font-medium text-[#1A1A1A]">{prompt}</span>
-      <div className="ml-auto flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
         <input
           type="text"
           inputMode="decimal"
@@ -319,7 +319,7 @@ export function ProblemsPage() {
       <div className="space-y-6">
         {/* Problem 1 — Easy */}
         {show('easy') && (
-          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemBadgeRow
               number="01"
               difficulty="easy"
@@ -412,7 +412,7 @@ export function ProblemsPage() {
 
         {/* Problem 2 — Moderate */}
         {show('moderate') && (
-          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemBadgeRow
               number="02"
               difficulty="moderate"
@@ -501,7 +501,7 @@ export function ProblemsPage() {
 
         {/* Problem 3 — Easy (with randomized drill generator) */}
         {show('easy') && (
-          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemBadgeRow
               number="03"
               difficulty="easy"
@@ -624,7 +624,7 @@ export function ProblemsPage() {
 
         {/* Problem 4 — Moderate (with randomized drill generator) */}
         {show('moderate') && (
-          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemBadgeRow
               number="04"
               difficulty="moderate"
@@ -763,7 +763,7 @@ export function ProblemsPage() {
 
         {/* Problem 5 — Moderate */}
         {show('moderate') && (
-          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemBadgeRow
               number="05"
               difficulty="moderate"
@@ -863,7 +863,7 @@ export function ProblemsPage() {
 
         {/* Problem 6 — Difficult */}
         {show('difficult') && (
-          <article className="space-y-4 rounded-xl border border-[#B83A3A]/35 bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#B83A3A]/35 bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemBadgeRow
               number="06"
               difficulty="difficult"
@@ -957,7 +957,7 @@ export function ProblemsPage() {
 
         {/* Problem 7 — Easy */}
         {show('easy') && (
-          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemBadgeRow
               number="07"
               difficulty="easy"
@@ -1049,7 +1049,7 @@ export function ProblemsPage() {
 
         {/* Problem 8 — Moderate */}
         {show('moderate') && (
-          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemBadgeRow
               number="08"
               difficulty="moderate"
@@ -1060,7 +1060,11 @@ export function ProblemsPage() {
             <div className="font-exam space-y-2 text-[1.02rem] leading-relaxed">
               <p>
                 Construct the full Routh–Hurwitz stability array for the open-loop 2-DOF plant
-                with <KatexMath math="m_1 = 1.5\text{ kg}, m_2 = 1.0\text{ kg}, k_1 = 12.0\text{ N/m}, k_2 = 6.0\text{ N/m}, c_1 = 0.35\text{ N}\cdot\text{s/m}, c_2 = 0.25\text{ N}\cdot\text{s/m}" />.
+                with <KatexMath math="m_1 = 1.5\text{ kg}" />,{' '}
+                <KatexMath math="m_2 = 1.0\text{ kg}" />, <KatexMath math="k_1 = 12.0\text{ N/m}" />,{' '}
+                <KatexMath math="k_2 = 6.0\text{ N/m}" />,{' '}
+                <KatexMath math="c_1 = 0.35\text{ N}\cdot\text{s/m}" />, and{' '}
+                <KatexMath math="c_2 = 0.25\text{ N}\cdot\text{s/m}" />.
               </p>
               <ol className="list-decimal space-y-1 pl-5 text-sm text-[#6E6B63]">
                 <li>
@@ -1137,7 +1141,7 @@ export function ProblemsPage() {
 
         {/* Problem 9 — Difficult */}
         {show('difficult') && (
-          <article className="space-y-4 rounded-xl border border-[#B83A3A]/35 bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#B83A3A]/35 bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemBadgeRow
               number="09"
               difficulty="difficult"
@@ -1150,7 +1154,9 @@ export function ProblemsPage() {
                 Consider the state vector <KatexMath math="\mathbf{x} = [x_1, \dot{x}_1, x_2, \dot{x}_2]^T" />{' '}
                 with single force input <KatexMath math="u(t)" /> applied to <KatexMath math="m_1" />{' '}
                 (<KatexMath math="\mathbf{B} = [0, 1/m_1, 0, 0]^T" />). Set{' '}
-                <KatexMath math="m_1 = m_2 = 1.0\text{ kg}, k_1 = 4.0\text{ N/m}, c_1 = 0.4, c_2 = 0.5\text{ N}\cdot\text{s/m}" />.
+                <KatexMath math="m_1 = m_2 = 1.0\text{ kg}" />,{' '}
+                <KatexMath math="k_1 = 4.0\text{ N/m}" />, <KatexMath math="c_1 = 0.4" />, and{' '}
+                <KatexMath math="c_2 = 0.5\text{ N}\cdot\text{s/m}" />.
               </p>
               <ol className="list-decimal space-y-1 pl-5 text-sm text-[#6E6B63]">
                 <li>
@@ -1240,7 +1246,7 @@ export function ProblemsPage() {
 
         {/* Problem 10 — Difficult */}
         {show('difficult') && (
-          <article className="space-y-4 rounded-xl border border-[#B83A3A]/35 bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#B83A3A]/35 bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemBadgeRow
               number="10"
               difficulty="difficult"

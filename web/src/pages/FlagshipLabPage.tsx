@@ -26,10 +26,15 @@ export function FlagshipLabPage() {
   const params = useFlagshipStore((s) => s.params);
   const playing = useFlagshipStore((s) => s.playing);
   const speed = useFlagshipStore((s) => s.speed);
+  const showLabels = useFlagshipStore((s) => s.showLabels);
+  const showTrail = useFlagshipStore((s) => s.showTrail);
   const setPlaying = useFlagshipStore((s) => s.setPlaying);
   const setSpeed = useFlagshipStore((s) => s.setSpeed);
+  const setShowLabels = useFlagshipStore((s) => s.setShowLabels);
+  const setShowTrail = useFlagshipStore((s) => s.setShowTrail);
   const triggerReset = useFlagshipStore((s) => s.triggerReset);
   const triggerPerturb = useFlagshipStore((s) => s.triggerPerturb);
+  const triggerClearTrail = useFlagshipStore((s) => s.triggerClearTrail);
   const qs = useFlagshipQueryString();
 
   useEffect(() => {
@@ -49,9 +54,6 @@ export function FlagshipLabPage() {
       setCopied(false);
     }
   };
-
-  const effectiveSplit =
-    focusedPane === 'stage' ? 0.78 : focusedPane === 'curves' ? 0.22 : splitRatio;
 
   const startPaneDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -151,8 +153,8 @@ export function FlagshipLabPage() {
             Perturb
           </button>
 
-          <div className="ml-1 hidden items-center gap-1 rounded border border-[#D8D5CC] bg-white p-0.5 sm:flex">
-            {[0.25, 0.5, 1.0, 2.0].map((sp) => (
+          <div className="ml-0.5 flex items-center gap-0.5 rounded border border-[#D8D5CC] bg-white p-0.5">
+            {[0.1, 0.25, 0.5, 1.0, 2.0].map((sp) => (
               <button
                 key={sp}
                 type="button"
@@ -168,10 +170,46 @@ export function FlagshipLabPage() {
             ))}
           </div>
 
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-pressed={showLabels}
+              onClick={() => setShowLabels(!showLabels)}
+              className={`cursor-pointer rounded border px-2 py-1 text-[11px] font-medium transition-colors ${
+                showLabels
+                  ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white'
+                  : 'border-[#D8D5CC] bg-white text-[#6E6B63] hover:text-[#1A1A1A]'
+              }`}
+            >
+              Labels
+            </button>
+            <button
+              type="button"
+              aria-pressed={showTrail}
+              onClick={() => setShowTrail(!showTrail)}
+              className={`cursor-pointer rounded border px-2 py-1 text-[11px] font-medium transition-colors ${
+                showTrail
+                  ? 'border-[#B83A3A] bg-[#F4DFDD]/80 text-[#B83A3A]'
+                  : 'border-[#D8D5CC] bg-white text-[#6E6B63] hover:text-[#1A1A1A]'
+              }`}
+            >
+              Trail
+            </button>
+            <button
+              type="button"
+              onClick={triggerClearTrail}
+              title="Clear pendulum motion trail"
+              className="cursor-pointer rounded border border-[#D8D5CC] bg-white px-2 py-1 text-[11px] font-medium text-[#6E6B63] hover:border-[#1A1A1A] hover:text-[#1A1A1A]"
+            >
+              Clear
+            </button>
+          </div>
+
           {snap && (
-            <div className="ml-2 hidden items-center gap-2.5 font-code text-[11px] text-[#6E6B63] xl:flex">
+            <div className="ml-1 hidden items-center gap-2.5 font-code text-[11px] text-[#6E6B63] xl:flex">
               <span>t={snap.t.toFixed(2)}s</span>
               <span className="text-[#1A1A1A]">E={snap.energy.toFixed(2)}J</span>
+              <span>ω₆={snap.omega6.toFixed(2)}</span>
               <span>θ₇={snap.theta7.toFixed(2)}</span>
               <span>θ₈={snap.theta8.toFixed(2)}</span>
             </div>
@@ -239,8 +277,14 @@ export function FlagshipLabPage() {
           }`}
         >
           <div
-            style={{ flexBasis: `${effectiveSplit * 100}%` }}
-            className="min-h-0 min-w-0 shrink-0"
+            style={focusedPane === 'none' ? { flexBasis: `${splitRatio * 100}%` } : undefined}
+            className={
+              focusedPane === 'curves'
+                ? 'hidden'
+                : focusedPane === 'stage'
+                  ? 'min-h-0 min-w-0 flex-1 overflow-hidden'
+                  : 'min-h-0 min-w-0 shrink-0 overflow-hidden'
+            }
           >
             <Flagship12DofStage
               historyRef={historyRef}
@@ -261,6 +305,8 @@ export function FlagshipLabPage() {
               setSplitRatio(0.56);
             }}
             className={`group flex shrink-0 touch-none select-none items-center justify-center transition-colors hover:bg-[#B83A3A]/15 ${
+              focusedPane !== 'none' ? 'hidden ' : ''
+            }${
               orientation === 'stacked'
                 ? 'h-2.5 w-full cursor-row-resize'
                 : 'h-full w-2.5 cursor-col-resize'
@@ -273,7 +319,13 @@ export function FlagshipLabPage() {
             />
           </div>
 
-          <div className="min-h-0 min-w-0 flex-1">
+          <div
+            className={
+              focusedPane === 'stage'
+                ? 'hidden'
+                : 'min-h-0 min-w-0 flex-1 overflow-hidden'
+            }
+          >
             <FlagshipSparklineGrid
               historyRef={historyRef}
               compact
@@ -308,10 +360,10 @@ export function FlagshipLabPage() {
 
       {/* Mobile stacked fallback */}
       <div className="flex flex-col gap-3 lg:hidden">
-        <div className="h-[340px]">
+        <div className="h-[310px] sm:h-[380px]">
           <Flagship12DofStage historyRef={historyRef} onSnapshot={setSnap} compact />
         </div>
-        <div className="h-[300px]">
+        <div className="h-[330px] sm:h-[360px]">
           <FlagshipSparklineGrid historyRef={historyRef} compact />
         </div>
         <FlagshipParameterDock compact />
@@ -343,6 +395,7 @@ export function FlagshipLabPage() {
           />
           <div className="font-code text-[11px] text-[#6E6B63]">
             g = {params.gravity.toFixed(2)} m/s² · α_k = {params.stiffnessScale.toFixed(2)}× ·{' '}
+            J₆ = {params.j6.toFixed(2)} kg·m² · N₁/N₂ = {params.gearRatio.toFixed(2)} ·{' '}
             {params.ignoreFriction ? 'frictionless' : `damping = ${params.dampingScale.toFixed(2)}×`}
           </div>
         </section>

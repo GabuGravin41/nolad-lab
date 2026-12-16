@@ -168,7 +168,7 @@ export function ControlsPage() {
           <div className="text-xs font-medium text-[#6E6B63]">
             Measured Output Channel <KatexMath math="G(s) = Y(s) / U(s)" />
           </div>
-          <div className="grid grid-cols-2 gap-1.5 rounded-md bg-[#D8D5CC]/60 p-1">
+          <div className="grid grid-cols-1 gap-1.5 rounded-md bg-[#D8D5CC]/60 p-1 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => setParam('outputIdx', 0)}
@@ -262,7 +262,7 @@ export function ControlsPage() {
 
       {analysis && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-8 xl:col-span-9">
+          <div className="min-w-0 space-y-5 lg:col-span-8 xl:col-span-9">
             <BodePlot
               points={analysis.freqPoints}
               wnList={analysis.modes.map((m) => m.wn)}
@@ -283,7 +283,7 @@ export function ControlsPage() {
             />
           </div>
 
-          <div className="lg:col-span-4 xl:col-span-3">
+          <div className="min-w-0 lg:col-span-4 xl:col-span-3">
             <ParameterDock showForcing={false} showPresets />
           </div>
         </div>

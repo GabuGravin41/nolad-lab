@@ -229,9 +229,25 @@ impl Flagship12DofEngine {
         stiffness_scale: f64,
         damping_scale: f64,
         ignore_friction: bool,
+        j6: f64,
+        gear_ratio: f64,
     ) {
-        self.inner
-            .set_params(gravity, stiffness_scale, damping_scale, ignore_friction);
+        self.inner.set_params(
+            gravity,
+            stiffness_scale,
+            damping_scale,
+            ignore_friction,
+            j6,
+            gear_ratio,
+        );
+    }
+
+    pub fn set_gear_drive(&mut self, mode: u8, torque_amp: f64, torque_freq: f64) {
+        self.inner.set_gear_drive(mode, torque_amp, torque_freq);
+    }
+
+    pub fn set_locks(&mut self, lock_mask: u32) {
+        self.inner.set_locks(lock_mask);
     }
 
     pub fn reset_canonical(&mut self) {
@@ -242,8 +258,8 @@ impl Flagship12DofEngine {
         self.inner.apply_perturbation();
     }
 
-    pub fn step(&mut self, dt: f64, drag_bob_x: f64, drag_bob_y: f64) {
-        self.inner.step(dt, drag_bob_x, drag_bob_y);
+    pub fn step(&mut self, dt: f64, drag_body: i32, drag_fx: f64, drag_fy: f64) {
+        self.inner.step(dt, drag_body, drag_fx, drag_fy);
     }
 
     pub fn get_state(&self) -> Vec<f64> {

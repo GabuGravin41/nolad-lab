@@ -51,10 +51,10 @@ function NumericCheck({
   return (
     <form
       onSubmit={check}
-      className="flex flex-wrap items-center gap-2 rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-3 py-2 text-xs"
+      className="flex flex-col items-stretch gap-2 rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-3 py-2 text-xs sm:flex-row sm:flex-wrap sm:items-center"
     >
       <span className="font-ui font-medium text-[#1A1A1A]">{prompt}</span>
-      <div className="ml-auto flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
         <input
           type="text"
           inputMode="decimal"
@@ -178,7 +178,7 @@ export function PidProblemsPage() {
       <div className="space-y-6">
         {/* P01 */}
         {show('easy') && (
-          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemHeader
               num="01"
               diff="easy"
@@ -228,7 +228,7 @@ export function PidProblemsPage() {
 
         {/* P02 */}
         {show('easy') && (
-          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemHeader
               num="02"
               diff="easy"
@@ -271,7 +271,7 @@ export function PidProblemsPage() {
 
         {/* P03 */}
         {show('moderate') && (
-          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemHeader
               num="03"
               diff="moderate"
@@ -321,7 +321,7 @@ export function PidProblemsPage() {
 
         {/* P04 */}
         {show('moderate') && (
-          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemHeader
               num="04"
               diff="moderate"
@@ -368,7 +368,7 @@ export function PidProblemsPage() {
 
         {/* P05 */}
         {show('difficult') && (
-          <article className="space-y-4 rounded-xl border border-[#B83A3A]/35 bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#B83A3A]/35 bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemHeader
               num="05"
               diff="difficult"
@@ -414,7 +414,7 @@ export function PidProblemsPage() {
 
         {/* P06 */}
         {show('difficult') && (
-          <article className="space-y-4 rounded-xl border border-[#B83A3A]/35 bg-white p-6 shadow-2xs">
+          <article className="min-w-0 overflow-x-clip space-y-4 rounded-xl border border-[#B83A3A]/35 bg-white p-4 sm:p-6 shadow-2xs">
             <ProblemHeader
               num="06"
               diff="difficult"
@@ -423,8 +423,10 @@ export function PidProblemsPage() {
             />
             <div className="font-exam space-y-2 text-[1.02rem] leading-relaxed">
               <p>
-                Consider the well-damped loop (<KatexMath math="m=1.0, k=12.0, c=0.4, K_p=18.0, K_i=30.0, K_d=4.0" />).
-                Derive the load disturbance transfer function{' '}
+                Consider the well-damped loop (<KatexMath math="m=1.0" />, <KatexMath math="k=12.0" />,{' '}
+                <KatexMath math="c=0.4" />, <KatexMath math="K_p=18.0" />,{' '}
+                <KatexMath math="K_i=30.0" />, <KatexMath math="K_d=4.0" />). Derive the load
+                disturbance transfer function{' '}
                 <KatexMath math="T_d(s) = \frac{X(s)}{D(s)} = \frac{P(s)}{1 + L(s)}" />, evaluate the
                 Type-1 velocity constant <KatexMath math="K_v" />, and compute the sinusoidal
                 disturbance sensitivity magnitude <KatexMath math="|T_d(j1.0)|" /> at{' '}

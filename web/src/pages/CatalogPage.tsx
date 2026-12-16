@@ -43,7 +43,7 @@ export function CatalogPage() {
   return (
     <div className="space-y-10">
       {/* Hero section */}
-      <section className="rounded-xl border border-[#D8D5CC] bg-white p-6 sm:p-8 shadow-2xs">
+      <section className="rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-8 shadow-2xs">
         <div className="max-w-3xl space-y-3">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#D8D5CC] bg-[#F8F7F2] px-3 py-1 text-xs font-medium text-[#6E6B63]">
             <span className="inline-block h-2 w-2 rounded-full bg-[#B83A3A]" />
@@ -103,7 +103,7 @@ export function CatalogPage() {
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {/* System 01 Live Card */}
-          <article className="flex flex-col justify-between rounded-xl border-2 border-[#1A1A1A] bg-white p-5 shadow-xs">
+          <article className="min-w-0 flex flex-col justify-between rounded-xl border-2 border-[#1A1A1A] bg-white p-4 sm:p-5 shadow-xs">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-code text-xs font-semibold text-[#6E6B63]">SYSTEM 01</span>
@@ -131,7 +131,7 @@ export function CatalogPage() {
               </div>
             </div>
 
-            <div className="mt-5 grid grid-cols-4 gap-1.5 border-t border-[#EFECE4] pt-3 text-center text-xs font-medium">
+            <div className="mt-5 grid grid-cols-2 gap-1.5 border-t border-[#EFECE4] pt-3 text-center text-xs font-medium sm:grid-cols-4">
               <Link
                 to={`/systems/coupled-msd/lab?${qs}`}
                 className="rounded bg-[#1A1A1A] py-1.5 text-white hover:bg-[#333]"
@@ -160,7 +160,7 @@ export function CatalogPage() {
           </article>
 
           {/* System 02 Live Card */}
-          <article className="flex flex-col justify-between rounded-xl border-2 border-[#1A1A1A] bg-white p-5 shadow-xs">
+          <article className="min-w-0 flex flex-col justify-between rounded-xl border-2 border-[#1A1A1A] bg-white p-4 sm:p-5 shadow-xs">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-code text-xs font-semibold text-[#6E6B63]">SYSTEM 02</span>
@@ -188,7 +188,7 @@ export function CatalogPage() {
               </div>
             </div>
 
-            <div className="mt-5 grid grid-cols-4 gap-1.5 border-t border-[#EFECE4] pt-3 text-center text-xs font-medium">
+            <div className="mt-5 grid grid-cols-2 gap-1.5 border-t border-[#EFECE4] pt-3 text-center text-xs font-medium sm:grid-cols-4">
               <Link
                 to={`/systems/pid-msd/lab?${pidQs}`}
                 className="rounded bg-[#1A1A1A] py-1.5 text-white hover:bg-[#333]"
@@ -217,7 +217,7 @@ export function CatalogPage() {
           </article>
 
           {/* System 03 Flagship Live Card */}
-          <article className="flex flex-col justify-between rounded-xl border-2 border-[#B83A3A] bg-white p-5 shadow-xs">
+          <article className="min-w-0 flex flex-col justify-between rounded-xl border-2 border-[#B83A3A] bg-white p-4 sm:p-5 shadow-xs">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-code text-xs font-semibold text-[#B83A3A]">
@@ -247,7 +247,7 @@ export function CatalogPage() {
               </div>
             </div>
 
-            <div className="mt-5 grid grid-cols-3 gap-1.5 border-t border-[#EFECE4] pt-3 text-center text-xs font-medium">
+            <div className="mt-5 grid grid-cols-1 gap-1.5 border-t border-[#EFECE4] pt-3 text-center text-xs font-medium min-[400px]:grid-cols-3">
               <Link
                 to={`/systems/flagship-12dof/lab?${flagshipQs}`}
                 className="rounded bg-[#B83A3A] py-1.5 text-white hover:bg-[#9E2F2F]"

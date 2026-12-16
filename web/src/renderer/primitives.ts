@@ -209,9 +209,9 @@ export function drawMass(
   ctx.lineWidth = isHighlighted ? 2.25 : 1.75;
   ctx.strokeRect(x, y, w, h);
 
-  // Subtle top highlight bevel for exam drafting look
+  const fontSize = Math.max(9.5, Math.min(16, Math.floor(Math.min(w * 0.52, h * 0.62))));
   ctx.fillStyle = borderColor;
-  ctx.font = `italic 600 16px ${SERIF_FONT}`;
+  ctx.font = `italic 600 ${fontSize}px ${SERIF_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, x + w * 0.5, y + h * 0.5 + 1);
@@ -307,12 +307,28 @@ export function drawGear(
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Center hub
+  // Center hub & radial rotation spokes
+  const hubR = r * 0.35;
   ctx.beginPath();
-  ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
+  ctx.arc(0, 0, hubR, 0, Math.PI * 2);
   ctx.fillStyle = PAPER_TOKENS.paper;
   ctx.fill();
   ctx.stroke();
+
+  const spokeOuter = Math.max(hubR + 2, innerR * 0.88);
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) * 0.5;
+    ctx.moveTo(Math.cos(a) * hubR, Math.sin(a) * hubR);
+    ctx.lineTo(Math.cos(a) * spokeOuter, Math.sin(a) * spokeOuter);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(r * 0.62, 0, Math.max(2.0, r * 0.11), 0, Math.PI * 2);
+  ctx.fill();
 
   ctx.restore();
 }

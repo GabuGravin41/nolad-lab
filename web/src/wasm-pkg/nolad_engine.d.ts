@@ -31,8 +31,10 @@ export class Flagship12DofEngine {
     get_state(): Float64Array;
     constructor();
     reset_canonical(): void;
-    set_params(gravity: number, stiffness_scale: number, damping_scale: number, ignore_friction: boolean): void;
-    step(dt: number, drag_bob_x: number, drag_bob_y: number): void;
+    set_gear_drive(mode: number, torque_amp: number, torque_freq: number): void;
+    set_locks(lock_mask: number): void;
+    set_params(gravity: number, stiffness_scale: number, damping_scale: number, ignore_friction: boolean, j6: number, gear_ratio: number): void;
+    step(dt: number, drag_body: number, drag_fx: number, drag_fy: number): void;
 }
 
 /**
@@ -81,8 +83,10 @@ export interface InitOutput {
     readonly flagship12dofengine_get_state: (a: number) => [number, number];
     readonly flagship12dofengine_new: () => number;
     readonly flagship12dofengine_reset_canonical: (a: number) => void;
-    readonly flagship12dofengine_set_params: (a: number, b: number, c: number, d: number, e: number) => void;
-    readonly flagship12dofengine_step: (a: number, b: number, c: number, d: number) => void;
+    readonly flagship12dofengine_set_gear_drive: (a: number, b: number, c: number, d: number) => void;
+    readonly flagship12dofengine_set_locks: (a: number, b: number) => void;
+    readonly flagship12dofengine_set_params: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+    readonly flagship12dofengine_step: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly pidmsdengine_apply_impulse: (a: number, b: number) => void;
     readonly pidmsdengine_compute_closed_loop_step: (a: number, b: number, c: number) => [number, number];
     readonly pidmsdengine_compute_open_loop_freq_resp: (a: number, b: number, c: number, d: number) => [number, number];

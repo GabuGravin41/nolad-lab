@@ -6,7 +6,7 @@ export function TheoryIndexPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-10">
       {/* Header matching Nolad Foundations ethos */}
-      <section className="rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs sm:p-8 space-y-5">
+      <section className="min-w-0 overflow-x-clip rounded-xl border border-[#D8D5CC] bg-white p-4 shadow-2xs sm:p-8 space-y-5">
         <div className="max-w-3xl space-y-2.5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#B83A3A]">
             Foundations · Built Once, Linked Everywhere

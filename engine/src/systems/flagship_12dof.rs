@@ -4,12 +4,23 @@ use crate::rk4::rk4_step;
 pub const BEAM_LEN_M: f64 = 3.60;
 pub const DISK_RADIUS_M: f64 = 0.42;
 pub const ECCENTRIC_E_M: f64 = 0.20;
+pub const GEAR_PITCH_R6_M: f64 = 0.18;
 pub const PENDULUM_L1_M: f64 = 1.25;
 pub const PENDULUM_L2_M: f64 = 1.15;
 pub const COLLAR_S0_M: f64 = 0.55;
 pub const COLLAR_S_MIN: f64 = 0.22;
 pub const COLLAR_S_MAX: f64 = PENDULUM_L1_M - 0.18;
 pub const CABLE_WHEEL_R_M: f64 = 0.22;
+
+const DISK_X_MIN: f64 = -0.48;
+const DISK_X_MAX: f64 = 0.45;
+const BLOCK_Y_MIN: f64 = -0.35;
+const BLOCK_Y_MAX: f64 = 0.52;
+const DISK_BLOCK_MAX_DIFF: f64 = 0.68; // Enforces y - x >= -0.68 (no interpenetration)
+const M4_U_MIN: f64 = -0.45;
+const M4_U_MAX: f64 = 0.42;
+const M5_W_MIN: f64 = -0.42;
+const M5_W_MAX: f64 = 0.42;
 
 /// State array order (24 elements):
 ///   0..12  positions q     = [z, beta, phi, x, psi, y, u, w, theta6, theta7, theta8, s]
@@ -34,6 +45,12 @@ pub struct Flagship12Dof {
     pub m8: f64,
     pub m9: f64,
     pub l0: f64,
+
+    // Gear actuator & subsystem lock bitmask
+    pub tau6_mode: u8,
+    pub tau6_amp: f64,
+    pub tau6_freq: f64,
+    pub lock_mask: u32,
 
     // Nominal spring stiffnesses
     pub k_l: f64,
@@ -73,6 +90,11 @@ impl Flagship12Dof {
             m9: 0.5,
             l0: 1.6,
 
+            tau6_mode: 0,
+            tau6_amp: 3.5,
+            tau6_freq: 2.2,
+            lock_mask: 0,
+
             k_l: 42.0,
             k_r: 38.0,
             k_phi: 16.0,
@@ -82,7 +104,7 @@ impl Flagship12Dof {
             k4: 20.0,
             k5: 28.0,
             k_cable: 55.0,
-            k_gear: 9.5,
+            k_gear: 45.0,
             k_hinge: 6.5,
 
             state: [0.0; 24],
@@ -98,11 +120,57 @@ impl Flagship12Dof {
         stiffness_scale: f64,
         damping_scale: f64,
         ignore_friction: bool,
+        j6: f64,
+        gear_ratio: f64,
     ) {
         self.g = g.clamp(0.5, 25.0);
         self.stiffness_scale = stiffness_scale.clamp(0.25, 3.0);
         self.damping_scale = damping_scale.clamp(0.0, 2.5);
         self.ignore_friction = ignore_friction;
+        self.j6 = j6.clamp(0.05, 3.0);
+        self.gear_ratio = gear_ratio.clamp(0.5, 3.5);
+    }
+
+    pub fn set_gear_drive(&mut self, mode: u8, amp: f64, freq: f64) {
+        self.tau6_mode = mode.min(2);
+        self.tau6_amp = amp.clamp(-12.0, 12.0);
+        self.tau6_freq = freq.clamp(0.2, 12.0);
+    }
+
+    pub fn set_locks(&mut self, mask: u32) {
+        self.lock_mask = mask;
+        self.zero_locked_velocities();
+    }
+
+    fn zero_locked_velocities(&mut self) {
+        if self.lock_mask & 1 != 0 {
+            self.state[12] = 0.0;
+            self.state[13] = 0.0;
+            self.state[14] = 0.0;
+        }
+        if self.lock_mask & 2 != 0 {
+            self.state[15] = 0.0;
+            self.state[16] = 0.0;
+            self.state[17] = 0.0;
+            self.state[18] = 0.0;
+            self.state[19] = 0.0;
+        }
+        if self.lock_mask & 4 != 0 {
+            self.state[21] = 0.0;
+            self.state[22] = 0.0;
+            self.state[23] = 0.0;
+        }
+        if self.lock_mask & 8 != 0 {
+            self.state[20] = 0.0;
+        }
+    }
+
+    pub fn eval_tau6(&self, t: f64) -> f64 {
+        match self.tau6_mode {
+            1 => self.tau6_amp,
+            2 => self.tau6_amp * (self.tau6_freq * t).sin(),
+            _ => 0.0,
+        }
     }
 
     pub fn reset_canonical(&mut self) {
@@ -212,7 +280,7 @@ impl Flagship12Dof {
             + 0.5 * kcab * (w - (y + half_l * beta)).powi(2)
             + 0.5 * k4 * w * w
             + 0.5 * k5 * (s - COLLAR_S0_M).powi(2)
-            + 0.5 * kgear * (DISK_RADIUS_M * th6 - x).powi(2)
+            + 0.5 * kgear * (GEAR_PITCH_R6_M * th6 - x).powi(2)
             + 0.5 * khinge * (th7 - beta).powi(2);
 
         let v_grav = self.g
@@ -244,7 +312,7 @@ impl Flagship12Dof {
         (x8, y8)
     }
 
-    pub fn step(&mut self, dt: f64, drag_bob_fx: f64, drag_bob_fy: f64) {
+    pub fn step(&mut self, dt: f64, drag_body: i32, drag_fx: f64, drag_fy: f64) {
         let safe_dt = dt.clamp(0.0, 0.05);
         if safe_dt == 0.0 {
             return;
@@ -276,10 +344,15 @@ impl Flagship12Dof {
         let l2 = PENDULUM_L2_M;
         let half_l = 0.5 * BEAM_LEN_M;
         let i_disk = 0.5 * m2 * DISK_RADIUS_M * DISK_RADIUS_M + m2 * ECCENTRIC_E_M * ECCENTRIC_E_M;
+        let tau6_mode = self.tau6_mode;
+        let tau6_amp = self.tau6_amp;
+        let tau6_freq = self.tau6_freq;
+        let lock_mask = self.lock_mask;
+        let ignore_friction = self.ignore_friction;
 
         for _ in 0..substeps {
             let mut s = self.state;
-            rk4_step(&mut s, self.t, sub_dt, 1, |_, st| {
+            rk4_step(&mut s, self.t, sub_dt, 1, |t_sub, st| {
                 let (z, beta, phi, x, psi, y, u, w, th6, th7, th8, col_s) = (
                     st[0], st[1], st[2], st[3], st[4], st[5], st[6], st[7], st[8], st[9], st[10],
                     st[11],
@@ -295,13 +368,36 @@ impl Flagship12Dof {
                 let c_1 = 0.35 * damp;
                 let c_2 = 0.25 * damp;
                 let c_p = 0.14 * damp;
+                let c_gear_mesh = 0.25 * damp;
+                let c_roll = 2.4 * damp;
 
-                // Generalized conservative forces Q_i = -dV/dq_i - damping
-                let f_z = -kl * (z - half_l * beta)
+                let tau6 = match tau6_mode {
+                    1 => tau6_amp,
+                    2 => tau6_amp * (tau6_freq * t_sub).sin(),
+                    _ => 0.0,
+                };
+
+                // Rack-and-pinion mesh force between flywheel shaft theta6 and disk x
+                let mesh_force = kgear * (GEAR_PITCH_R6_M * th6 - x)
+                    + c_gear_mesh * (GEAR_PITCH_R6_M * om6 - dx);
+
+                // Rim-to-beam viscous rolling traction on disk m2 (zero in frictionless mode)
+                let f_slip = c_roll * (dx - DISK_RADIUS_M * dpsi);
+
+                // Generalized conservative forces Q_i = -dV/dq_i - damping + external drag
+                let mut f_z = -kl * (z - half_l * beta)
                     - kr * (z + half_l * beta)
                     - c_l * (dz - half_l * db)
                     - c_r * (dz + half_l * db);
-                let f_u = -k3 * u - 0.3 * damp * du;
+                let mut f_u = -k3 * u - 0.3 * damp * du;
+                let mut f_phi = -kphi * phi - m_sigma * g * l0 * phi.sin() - c_l * l0 * dphi;
+
+                if drag_body == 3 {
+                    f_u += -drag_fy;
+                } else if drag_body == 5 {
+                    f_z += -drag_fy;
+                    f_phi += drag_fx * l0 * 0.5;
+                }
 
                 // 2x2 coupled (z, u) inertia inverse
                 let ddz = (f_z - f_u) / m_z;
@@ -315,44 +411,62 @@ impl Flagship12Dof {
                     - m2 * g * ECCENTRIC_E_M * (psi + beta).sin()
                     - 0.35 * damp * db;
                 let dd_beta = f_beta / i_beam;
+                let dd_phi = f_phi / (m_sigma * l0 * l0);
 
-                let dd_phi = (-kphi * phi - m_sigma * g * l0 * phi.sin() - c_l * l0 * dphi)
-                    / (m_sigma * l0 * l0);
-
-                // 2x2 coupled (x, psi) for disk + eccentric marker
-                let f_x = -k1 * x
+                // 2x2 coupled (x, psi) for disk + eccentric marker + rack mesh + rolling traction
+                let mut f_x = -k1 * x
                     + k2 * (y - x)
-                    + kgear * (DISK_RADIUS_M * th6 - x)
+                    + mesh_force
+                    - f_slip
                     - m2 * g * beta.sin()
                     + m2 * ECCENTRIC_E_M * dpsi * dpsi * psi.sin()
                     - c_1 * dx
                     + c_2 * (dy - dx);
-                let f_psi =
-                    -m2 * g * ECCENTRIC_E_M * (psi + beta).sin() - 0.12 * damp * dpsi;
+                if drag_body == 1 {
+                    f_x += drag_fx;
+                }
+                let f_psi = -m2 * g * ECCENTRIC_E_M * (psi + beta).sin()
+                    + DISK_RADIUS_M * f_slip
+                    - 0.12 * damp * dpsi;
 
                 let mxp = m2 * ECCENTRIC_E_M * psi.cos();
                 let det_xp = (m2 * i_disk - mxp * mxp).max(1e-6);
                 let dd_x = (i_disk * f_x - mxp * f_psi) / det_xp;
                 let dd_psi = (-mxp * f_x + m2 * f_psi) / det_xp;
 
-                // y (m3+m4), w (m5), theta6 (gear train)
-                let f_y = -k2 * (y - x)
+                // y (m3+m4), w (m5), theta6 (gear-rack inerter & actuator)
+                let mut f_y = -k2 * (y - x)
                     + kcab * (w - (y + half_l * beta))
                     - (m3 + m4) * g * beta.sin()
                     - c_2 * (dy - dx);
+                if drag_body == 2 {
+                    f_y += drag_fx;
+                } else if drag_body == 3 {
+                    f_y += drag_fx * 0.4;
+                }
                 let dd_y = f_y / (m3 + m4);
 
-                let f_w = -kcab * (w - (y + half_l * beta)) - k4 * w - 0.25 * damp * dw;
+                let mut f_w = -kcab * (w - (y + half_l * beta)) - k4 * w - 0.25 * damp * dw;
+                if drag_body == 4 {
+                    f_w += -drag_fy;
+                }
                 let dd_w = f_w / m5;
 
-                let f_th6 =
-                    -DISK_RADIUS_M * kgear * (DISK_RADIUS_M * th6 - x) - 0.12 * damp * om6;
+                let mut f_th6 = -GEAR_PITCH_R6_M * mesh_force + tau6 - 0.12 * damp * om6;
+                if drag_body == 6 {
+                    f_th6 += drag_fx * 0.65;
+                }
                 let dd_th6 = f_th6 / j_eq;
 
                 // 3-DOF pendulum (theta7, theta8) + radial spring collar s
-                // Interactive pointer force on bob m8 maps via virtual work Q = J^T * [fx, fy]
-                let q_drag7 = drag_bob_fx * l1 * th7.cos() + drag_bob_fy * l1 * th7.sin();
-                let q_drag8 = drag_bob_fx * l2 * th8.cos() + drag_bob_fy * l2 * th8.sin();
+                let (q_drag7, q_drag8) = if drag_body == 0 {
+                    (
+                        drag_fx * l1 * th7.cos() + drag_fy * l1 * th7.sin(),
+                        drag_fx * l2 * th8.cos() + drag_fy * l2 * th8.sin(),
+                    )
+                } else {
+                    (0.0, 0.0)
+                };
 
                 let f_s = m9 * col_s * dth7 * dth7
                     - k5 * (col_s - COLLAR_S0_M)
@@ -382,13 +496,38 @@ impl Flagship12Dof {
                 let dd_th7 = (m88 * f_th7 - m78 * f_th8) / det_78;
                 let dd_th8 = (-m78 * f_th7 + m77 * f_th8) / det_78;
 
-                [
+                let mut out = [
                     dz, db, dphi, dx, dpsi, dy, du, dw, om6, dth7, dth8, dcol_s, ddz, dd_beta,
                     dd_phi, dd_x, dd_psi, dd_y, ddu, dd_w, dd_th6, dd_th7, dd_th8, dd_s,
-                ]
+                ];
+
+                if lock_mask & 1 != 0 {
+                    for &i in &[0usize, 1, 2] {
+                        out[i] = 0.0;
+                        out[i + 12] = 0.0;
+                    }
+                }
+                if lock_mask & 2 != 0 {
+                    for &i in &[3usize, 4, 5, 6, 7] {
+                        out[i] = 0.0;
+                        out[i + 12] = 0.0;
+                    }
+                }
+                if lock_mask & 4 != 0 {
+                    for &i in &[9usize, 10, 11] {
+                        out[i] = 0.0;
+                        out[i + 12] = 0.0;
+                    }
+                }
+                if lock_mask & 8 != 0 {
+                    out[8] = 0.0;
+                    out[20] = 0.0;
+                }
+
+                out
             });
 
-            // Soft rigid end-stop constraints on telescoping collar s and on-beam track x / y
+            // Rigid physical end-stops and non-interpenetration constraints
             if s[11] < COLLAR_S_MIN {
                 s[11] = COLLAR_S_MIN;
                 if s[23] < 0.0 {
@@ -400,30 +539,89 @@ impl Flagship12Dof {
                     s[23] = -0.6 * s[23];
                 }
             }
-            if s[3] < -0.52 {
-                s[3] = -0.52;
+
+            if s[3] < DISK_X_MIN {
+                s[3] = DISK_X_MIN;
                 if s[15] < 0.0 {
                     s[15] = -0.7 * s[15];
                 }
-            } else if s[3] > 0.65 {
-                s[3] = 0.65;
+            } else if s[3] > DISK_X_MAX {
+                s[3] = DISK_X_MAX;
                 if s[15] > 0.0 {
                     s[15] = -0.7 * s[15];
                 }
             }
-            if s[5] < -0.35 {
-                s[5] = -0.35;
+
+            if s[5] < BLOCK_Y_MIN {
+                s[5] = BLOCK_Y_MIN;
                 if s[17] < 0.0 {
                     s[17] = -0.7 * s[17];
                 }
-            } else if s[5] > 0.55 {
-                s[5] = 0.55;
+            } else if s[5] > BLOCK_Y_MAX {
+                s[5] = BLOCK_Y_MAX;
                 if s[17] > 0.0 {
                     s[17] = -0.7 * s[17];
                 }
             }
 
+            // Strict disk m2 - block m3 non-interpenetration (x - y <= DISK_BLOCK_MAX_DIFF)
+            if lock_mask & 2 == 0 {
+                let overlap = (s[3] - s[5]) - DISK_BLOCK_MAX_DIFF;
+                if overlap > 0.0 {
+                    let m_right = m3 + m4;
+                    let total_m = m2 + m_right;
+                    let shift_x = overlap * (m_right / total_m);
+                    let shift_y = overlap * (m2 / total_m);
+                    s[3] = (s[3] - shift_x).max(DISK_X_MIN);
+                    s[5] = (s[5] + shift_y).min(BLOCK_Y_MAX);
+                    let rem = (s[3] - s[5]) - DISK_BLOCK_MAX_DIFF;
+                    if rem > 0.0 {
+                        if s[5] < BLOCK_Y_MAX {
+                            s[5] = (s[5] + rem).min(BLOCK_Y_MAX);
+                        } else {
+                            s[3] = (s[3] - rem).max(DISK_X_MIN);
+                        }
+                    }
+
+                    let v_rel = s[15] - s[17];
+                    if v_rel > 0.0 {
+                        let e_rest = if ignore_friction { 0.92 } else { 0.55 };
+                        let inv_m = 1.0 / m2 + 1.0 / m_right;
+                        let impulse = -(1.0 + e_rest) * v_rel / inv_m;
+                        s[15] += impulse / m2;
+                        s[17] -= impulse / m_right;
+                    }
+                }
+            }
+
+            // Vertical coil-bind and top guide-post stop on mass m4 (u = s[6])
+            if s[6] < M4_U_MIN {
+                s[6] = M4_U_MIN;
+                if s[18] < 0.0 {
+                    s[18] = -0.55 * s[18];
+                }
+            } else if s[6] > M4_U_MAX {
+                s[6] = M4_U_MAX;
+                if s[18] > 0.0 {
+                    s[18] = -0.55 * s[18];
+                }
+            }
+
+            // Vertical travel stop on hanging mass m5 (w = s[7])
+            if s[7] < M5_W_MIN {
+                s[7] = M5_W_MIN;
+                if s[19] < 0.0 {
+                    s[19] = -0.55 * s[19];
+                }
+            } else if s[7] > M5_W_MAX {
+                s[7] = M5_W_MAX;
+                if s[19] > 0.0 {
+                    s[19] = -0.55 * s[19];
+                }
+            }
+
             self.state = s;
+            self.zero_locked_velocities();
             self.t += sub_dt;
         }
     }
@@ -448,6 +646,7 @@ impl Flagship12Dof {
             self.total_energy(),
             bx,
             by,
+            self.eval_tau6(self.t),
         ]
     }
 }
@@ -465,12 +664,12 @@ mod tests {
     #[test]
     fn flagship_frictionless_runs_bounded_and_conserves_energy() {
         let mut sys = Flagship12Dof::new();
-        sys.set_params(9.81, 1.0, 0.35, true);
+        sys.set_params(9.81, 1.0, 0.35, true, 0.45, 1.5);
         let e0 = sys.total_energy();
         assert!(e0 > 0.5 && e0.is_finite());
 
         for _ in 0..250 {
-            sys.step(0.02, 0.0, 0.0);
+            sys.step(0.02, -1, 0.0, 0.0);
         }
 
         let snap = sys.snapshot();
@@ -491,11 +690,11 @@ mod tests {
     #[test]
     fn flagship_damped_decays_energy() {
         let mut sys = Flagship12Dof::new();
-        sys.set_params(9.81, 1.0, 1.0, false);
+        sys.set_params(9.81, 1.0, 1.0, false, 0.45, 1.5);
         let e0 = sys.total_energy();
 
         for _ in 0..200 {
-            sys.step(0.02, 0.0, 0.0);
+            sys.step(0.02, -1, 0.0, 0.0);
         }
 
         let e_end = sys.total_energy();
@@ -505,5 +704,91 @@ mod tests {
             e_end,
             e0
         );
+    }
+
+    #[test]
+    fn flagship_gear_torque_drives_disk_and_blocks() {
+        let mut sys = Flagship12Dof::new();
+        sys.state = [0.0; 24];
+        sys.state[11] = COLLAR_S0_M;
+        sys.t = 0.0;
+        sys.set_params(9.81, 1.0, 0.25, false, 0.45, 1.5);
+        sys.set_locks(1 | 4);
+        sys.set_gear_drive(1, 5.0, 2.0);
+
+        for _ in 0..40 {
+            sys.step(0.02, -1, 0.0, 0.0);
+        }
+
+        let th6 = sys.state[8];
+        let x = sys.state[3];
+        let y = sys.state[5];
+        assert!(th6 > 0.1, "expected gear angle th6 > 0.1, got {}", th6);
+        assert!(x > 0.02, "expected rack-driven disk x > 0.02, got {}", x);
+        assert!(y > 0.005, "expected coupled block y > 0.005, got {}", y);
+    }
+
+    #[test]
+    fn flagship_non_interpenetration_and_coil_bind() {
+        let mut sys = Flagship12Dof::new();
+        sys.set_params(9.81, 1.0, 0.35, false, 0.45, 1.5);
+        sys.state[15] = 6.0;  // Fast rightward disk xdot
+        sys.state[17] = -6.0; // Fast leftward block ydot
+        sys.state[18] = 6.0;  // Fast downward m4 udot
+
+        for _ in 0..100 {
+            sys.step(0.02, -1, 0.0, 0.0);
+            let x = sys.state[3];
+            let y = sys.state[5];
+            let u = sys.state[6];
+            assert!(
+                y - x >= -0.685,
+                "disk-block gap violated: x={}, y={}, y-x={}",
+                x,
+                y,
+                y - x
+            );
+            assert!(
+                u <= 0.425 && u >= -0.455,
+                "m4 coil-bind/top-stop violated: u={}",
+                u
+            );
+        }
+    }
+
+    #[test]
+    fn flagship_subsystem_locks_hold_coordinates() {
+        let mut sys = Flagship12Dof::new();
+        sys.set_locks(1 | 4);
+        sys.set_gear_drive(1, 4.0, 2.0);
+        let init_locked = [
+            sys.state[0],
+            sys.state[1],
+            sys.state[2],
+            sys.state[9],
+            sys.state[10],
+            sys.state[11],
+        ];
+
+        for _ in 0..50 {
+            sys.step(0.02, -1, 0.0, 0.0);
+        }
+
+        let after_locked = [
+            sys.state[0],
+            sys.state[1],
+            sys.state[2],
+            sys.state[9],
+            sys.state[10],
+            sys.state[11],
+        ];
+        for (a, b) in init_locked.iter().zip(after_locked.iter()) {
+            assert!(
+                (a - b).abs() < 1e-12,
+                "locked coordinate drifted from {} to {}",
+                a,
+                b
+            );
+        }
     }
 }

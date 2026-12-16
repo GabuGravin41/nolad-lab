@@ -85,7 +85,7 @@ export function Layout({ children }: LayoutProps) {
     >
       <header className="sticky top-0 z-40 shrink-0 border-b border-[#D8D5CC] bg-[#F8F7F2]/90 backdrop-blur">
         <div
-          className={`mx-auto flex h-12 items-center gap-4 px-4 sm:px-6 ${
+          className={`mx-auto flex h-12 items-center gap-3 px-3 sm:gap-4 sm:px-6 ${
             isLabWorkbench ? 'max-w-[1600px]' : 'max-w-7xl'
           }`}
         >
@@ -93,7 +93,7 @@ export function Layout({ children }: LayoutProps) {
             <NoladLogo />
           </Link>
 
-          <nav className="flex items-center gap-1 ml-2 overflow-x-auto" aria-label="Primary">
+          <nav className="ml-1 flex items-center gap-1 overflow-x-auto sm:ml-2" aria-label="Primary">
             <Link
               to="/systems"
               className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors shrink-0 ${
@@ -117,9 +117,9 @@ export function Layout({ children }: LayoutProps) {
             </Link>
 
             {activeTab && (
-              <>
+              <div className="hidden items-center gap-1 md:flex">
                 <span className="mx-1 text-[#D8D5CC] select-none">|</span>
-                <span className="hidden rounded border border-[#D8D5CC] bg-white px-2 py-0.5 font-code text-[11px] font-medium text-[#6E6B63] sm:inline-block shrink-0 mr-1">
+                <span className="mr-1 shrink-0 rounded border border-[#D8D5CC] bg-white px-2 py-0.5 font-code text-[11px] font-medium text-[#6E6B63]">
                   {activeSystemLabel}
                 </span>
                 {subTabs.map((tab) => {
@@ -138,7 +138,7 @@ export function Layout({ children }: LayoutProps) {
                     </Link>
                   );
                 })}
-              </>
+              </div>
             )}
           </nav>
 
@@ -161,13 +161,40 @@ export function Layout({ children }: LayoutProps) {
             </a>
           </div>
         </div>
+
+        {activeTab && (
+          <nav
+            className="flex items-center gap-1.5 overflow-x-auto border-t border-[#D8D5CC]/70 bg-[#EFECE4]/60 px-3 py-1.5 md:hidden"
+            aria-label="Active System Navigation"
+          >
+            <span className="shrink-0 rounded border border-[#D8D5CC] bg-white px-2 py-0.5 font-code text-[10.5px] font-medium text-[#6E6B63]">
+              {activeSystemLabel}
+            </span>
+            {subTabs.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <Link
+                  key={tab.id}
+                  to={tab.to}
+                  className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                    isActive
+                      ? 'bg-[#1A1A1A] text-[#F8F7F2]'
+                      : 'text-[#6E6B63] hover:bg-white hover:text-[#1A1A1A]'
+                  }`}
+                >
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
       </header>
 
       <main
         className={
           isLabWorkbench
-            ? 'flex-1 min-h-0 flex flex-col w-full max-w-[1600px] mx-auto px-3 py-2.5 lg:overflow-hidden'
-            : 'flex-1 mx-auto w-full max-w-7xl px-4 py-6 sm:px-6'
+            ? 'flex-1 min-h-0 min-w-0 flex flex-col w-full max-w-[1600px] mx-auto px-3 py-2.5 lg:overflow-hidden'
+            : 'flex-1 min-w-0 mx-auto w-full max-w-7xl px-3 py-4 sm:px-6 sm:py-6'
         }
       >
         {children}

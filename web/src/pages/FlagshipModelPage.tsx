@@ -40,7 +40,8 @@ export function FlagshipModelPage() {
           </h1>
           <p className="mt-1 text-sm text-[#6E6B63]">
             Multi-body Euler–Lagrange formulation combining rigid beam heave-pitch-sway, eccentric
-            disk dynamics, reflected gear inertia, pulley-cable coupling, and a telescoping
+            disk dynamics, rack-and-pinion mechanical inerter coupling with shaft torque
+            actuation, pulley-cable coupling, guided vertical absorber stops, and a telescoping
             double pendulum.
           </p>
         </div>
@@ -62,12 +63,14 @@ export function FlagshipModelPage() {
         <div className="flex flex-wrap gap-3 font-code text-[#1A1A1A]">
           <span>g={params.gravity.toFixed(2)} m/s²</span>
           <span>k_scale={params.stiffnessScale.toFixed(2)}×</span>
+          <span>J₆={params.j6.toFixed(2)} kg·m²</span>
+          <span>N₁/N₂={params.gearRatio.toFixed(2)}</span>
           <span>friction={params.ignoreFriction ? 'OFF (conservative)' : `damping=${params.dampingScale.toFixed(2)}`}</span>
         </div>
       </div>
 
       {/* 12 Coordinates */}
-      <section className="rounded-xl border border-[#D8D5CC] bg-white p-6 space-y-4 shadow-2xs">
+      <section className="min-w-0 overflow-x-clip rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 space-y-4 shadow-2xs">
         <h2 className="font-exam text-lg font-semibold text-[#1A1A1A]">
           1. Generalized Coordinate Vector (12 DOF · 24 States)
         </h2>
@@ -110,10 +113,10 @@ export function FlagshipModelPage() {
         />
       </DeepSection>
 
-      {/* Potential Energy */}
+      {/* Potential Energy, Rack-Pinion Inerter & Constraints */}
       <DeepSection
-        badge="3 · Potential Energy"
-        title="Elastic Strut, Cable, Torsion & Gravitational Potential V(q)"
+        badge="3 · Potential Energy & Inerter"
+        title="Elastic Strut, Cable, Rack-Pinion Inerter & Gravitational Potential V(q)"
         variant="math"
       >
         <KatexMath
@@ -121,9 +124,27 @@ export function FlagshipModelPage() {
           math={String.raw`\begin{aligned}
             V =\ &\tfrac{1}{2}k_L\!\left(z - \tfrac{L}{2}\beta\right)^2 + \tfrac{1}{2}k_R\!\left(z + \tfrac{L}{2}\beta\right)^2 + \tfrac{1}{2}k_\varphi \varphi^2 \\
             &+ \tfrac{1}{2}k_1 x^2 + \tfrac{1}{2}k_2(y - x)^2 + \tfrac{1}{2}k_3 u^2 + \tfrac{1}{2}k_{\text{cable}}\!\left(w - y - \tfrac{L}{2}\beta\right)^2 + \tfrac{1}{2}k_4 w^2 \\
-            &+ \tfrac{1}{2}k_5(s - s_0)^2 + \tfrac{1}{2}k_{\text{gear}}(R\theta_6 - x)^2 + \tfrac{1}{2}k_{\text{hinge}}(\theta_7 - \beta)^2 + V_{\text{grav}}(\mathbf{q})
+            &+ \tfrac{1}{2}k_5(s - s_0)^2 + \tfrac{1}{2}k_{\text{gear}}(R_6\theta_6 - x)^2 + \tfrac{1}{2}k_{\text{hinge}}(\theta_7 - \beta)^2 + V_{\text{grav}}(\mathbf{q})
           \end{aligned}`}
         />
+        <p className="text-sm leading-relaxed">
+          Disk <KatexMath math="m_2" /> links through the beam slot to a horizontal toothed rack
+          engaging the blue pinion (<KatexMath math="J_p" />) and flywheel gear (<KatexMath math="J_6" />)
+          of effective pitch radius <KatexMath math="R_6 = 0.18\text{ m}" />. Referred to linear
+          translation <KatexMath math="x" />, the gear train acts as a mechanical inerter with
+          reflected rotational inertia <KatexMath math="J_{\text{eq}} = J_6 + J_p(N_1/N_2)^2" />,
+          effective linear inertance <KatexMath math="b_{\text{eff}} = J_{\text{eq}} / R_6^2" />,
+          and optional generalized torque input <KatexMath math="Q_6 = \tau_6(t)" />.
+        </p>
+        <p className="text-sm leading-relaxed">
+          When friction is active (<code className="font-code text-xs">ignoreFriction = false</code>),
+          rim-to-beam rolling traction enters via Rayleigh dissipation{' '}
+          <KatexMath math="\mathcal{F}_{\text{roll}} = \tfrac{1}{2}c_{\text{roll}}(\dot{x} - R\dot{\psi})^2" />{' '}
+          alongside strut, dashpot, gear-mesh, and hinge damping. On every substep, the integrator
+          enforces non-interpenetration between disk <KatexMath math="m_2" /> and block{' '}
+          <KatexMath math="m_3" /> (<KatexMath math="y - x \ge -0.68\text{ m}" />) as well as vertical
+          guide-post stops on <KatexMath math="m_4" /> (<KatexMath math="-0.45\text{ m} \le u \le 0.42\text{ m}" />).
+        </p>
         <p className="text-sm leading-relaxed">
           Euler–Lagrange equations are integrated numerically in Rust via fixed-substep 4th-order
           Runge–Kutta (<code className="font-code text-xs">substeps ≥ 6</code>,{' '}
@@ -135,7 +156,7 @@ export function FlagshipModelPage() {
       </DeepSection>
 
       {/* Foundations & Nav */}
-      <section className="rounded-xl border border-[#D8D5CC] bg-white p-5 space-y-3">
+      <section className="min-w-0 rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-5 space-y-3">
         <h2 className="font-exam text-base font-semibold text-[#1A1A1A]">
           General Theory Foundations Used by System 03
         </h2>

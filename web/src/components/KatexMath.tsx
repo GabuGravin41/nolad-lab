@@ -18,9 +18,18 @@ export function KatexMath({ math, display = false, className = '' }: KatexMathPr
     [math, display],
   );
 
+  if (display) {
+    return (
+      <div
+        className={`katex-display-wrap ${className}`}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    );
+  }
+
   return (
     <span
-      className={className}
+      className={`katex-inline-wrap ${className}`}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

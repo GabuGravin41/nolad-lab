@@ -2,11 +2,22 @@ import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { create } from 'zustand';
 
+export type GearDriveMode = 'off' | 'step' | 'sine';
+
 export interface FlagshipParams {
   gravity: number;
   stiffnessScale: number;
   dampingScale: number;
   ignoreFriction: boolean;
+  j6: number;
+  gearRatio: number;
+  gearDriveMode: GearDriveMode;
+  gearTorqueAmp: number;
+  gearTorqueFreq: number;
+  lockBeam: boolean;
+  lockUpper: boolean;
+  lockPendulum: boolean;
+  lockGears: boolean;
 }
 
 export interface FlagshipPreset {
@@ -21,6 +32,15 @@ export const FLAGSHIP_DEFAULT_PARAMS: FlagshipParams = {
   stiffnessScale: 1.0,
   dampingScale: 0.35,
   ignoreFriction: true,
+  j6: 0.45,
+  gearRatio: 1.5,
+  gearDriveMode: 'off',
+  gearTorqueAmp: 3.5,
+  gearTorqueFreq: 2.2,
+  lockBeam: false,
+  lockUpper: false,
+  lockPendulum: false,
+  lockGears: false,
 };
 
 export const FLAGSHIP_PRESETS: FlagshipPreset[] = [
@@ -28,30 +48,50 @@ export const FLAGSHIP_PRESETS: FlagshipPreset[] = [
     id: 'exam-frictionless',
     label: 'Exam Paper Initial (Frictionless)',
     description: 'Conservative 12-DOF Lagrangian evolution with c₁ = μ₁ = μ₆ = c_L = 0.',
-    params: {
-      gravity: 9.81,
-      stiffnessScale: 1.0,
-      dampingScale: 0.35,
-      ignoreFriction: true,
-    },
+    params: { ...FLAGSHIP_DEFAULT_PARAMS },
   },
   {
     id: 'damped-realistic',
     label: 'Damped Laboratory Mechanism',
-    description: 'Enables viscous damping across struts, slider dashpot c₁, gear mesh, and hinges.',
+    description: 'Enables viscous damping across struts, slider dashpot c₁, gear mesh, rolling traction, and hinges.',
     params: {
-      gravity: 9.81,
-      stiffnessScale: 1.0,
+      ...FLAGSHIP_DEFAULT_PARAMS,
       dampingScale: 0.9,
       ignoreFriction: false,
     },
   },
   {
+    id: 'gear-motor-drive',
+    label: 'Gear-Driven Rack Actuator',
+    description: 'Applies sinusoidal motor torque τ₆(t) on flywheel J₆ through the pinion-rack inerter.',
+    params: {
+      ...FLAGSHIP_DEFAULT_PARAMS,
+      ignoreFriction: false,
+      dampingScale: 0.45,
+      gearDriveMode: 'sine',
+      gearTorqueAmp: 4.5,
+      gearTorqueFreq: 2.4,
+    },
+  },
+  {
+    id: 'heavy-inerter',
+    label: 'High-Inertance J-Damper (N=3.0)',
+    description: 'Locks beam and pendulum DOFs to isolate reflected flywheel inertia J_eq across the rack.',
+    params: {
+      ...FLAGSHIP_DEFAULT_PARAMS,
+      j6: 1.6,
+      gearRatio: 3.0,
+      lockBeam: true,
+      lockPendulum: true,
+      ignoreFriction: true,
+    },
+  },
+  {
     id: 'stiff-suspension',
     label: 'Stiffened Struts (2× Stiffness)',
-    description: 'Doubles spring rates to shift beam heave, disk, and collar natural frequencies.',
+    description: 'Doubles spring rates to shift beam heave, disk, rack, and collar natural frequencies.',
     params: {
-      gravity: 9.81,
+      ...FLAGSHIP_DEFAULT_PARAMS,
       stiffnessScale: 2.0,
       dampingScale: 0.4,
       ignoreFriction: true,
@@ -62,6 +102,7 @@ export const FLAGSHIP_PRESETS: FlagshipPreset[] = [
     label: 'Micro-Gravity Elastic Coupling (g = 2.0)',
     description: 'Reduces pendulum gravitational restoring torque relative to elastic spring forces.',
     params: {
+      ...FLAGSHIP_DEFAULT_PARAMS,
       gravity: 2.0,
       stiffnessScale: 0.75,
       dampingScale: 0.25,
@@ -70,20 +111,35 @@ export const FLAGSHIP_PRESETS: FlagshipPreset[] = [
   },
 ];
 
+export function computeLockMask(p: FlagshipParams): number {
+  return (
+    (p.lockBeam ? 1 : 0) |
+    (p.lockUpper ? 2 : 0) |
+    (p.lockPendulum ? 4 : 0) |
+    (p.lockGears ? 8 : 0)
+  );
+}
+
 interface FlagshipStoreState {
   params: FlagshipParams;
   playing: boolean;
   speed: number;
+  showLabels: boolean;
+  showTrail: boolean;
   resetToken: number;
   perturbToken: number;
+  clearTrailToken: number;
   lastPresetLabel: string | null;
 
   setParam: <K extends keyof FlagshipParams>(key: K, value: FlagshipParams[K]) => void;
   setParams: (patch: Partial<FlagshipParams>) => void;
   setPlaying: (playing: boolean) => void;
   setSpeed: (speed: number) => void;
+  setShowLabels: (show: boolean) => void;
+  setShowTrail: (show: boolean) => void;
   triggerReset: () => void;
   triggerPerturb: () => void;
+  triggerClearTrail: () => void;
   applyPreset: (preset: FlagshipPreset) => void;
 }
 
@@ -91,8 +147,11 @@ export const useFlagshipStore = create<FlagshipStoreState>((set) => ({
   params: { ...FLAGSHIP_DEFAULT_PARAMS },
   playing: true,
   speed: 1.0,
+  showLabels: true,
+  showTrail: true,
   resetToken: 0,
   perturbToken: 0,
+  clearTrailToken: 0,
   lastPresetLabel: FLAGSHIP_PRESETS[0].label,
 
   setParam: (key, value) =>
@@ -109,6 +168,8 @@ export const useFlagshipStore = create<FlagshipStoreState>((set) => ({
 
   setPlaying: (playing) => set({ playing }),
   setSpeed: (speed) => set({ speed }),
+  setShowLabels: (showLabels) => set({ showLabels }),
+  setShowTrail: (showTrail) => set({ showTrail }),
 
   triggerReset: () =>
     set((s) => ({
@@ -119,6 +180,11 @@ export const useFlagshipStore = create<FlagshipStoreState>((set) => ({
     set((s) => ({
       perturbToken: s.perturbToken + 1,
       playing: true,
+    })),
+
+  triggerClearTrail: () =>
+    set((s) => ({
+      clearTrailToken: s.clearTrailToken + 1,
     })),
 
   applyPreset: (preset) =>
@@ -136,6 +202,12 @@ export function serializeFlagshipQuery(p: FlagshipParams): string {
   sp.set('kscale', p.stiffnessScale.toFixed(2));
   sp.set('dscale', p.dampingScale.toFixed(2));
   sp.set('fric', p.ignoreFriction ? '0' : '1');
+  sp.set('j6', p.j6.toFixed(2));
+  sp.set('gr', p.gearRatio.toFixed(2));
+  sp.set('gmode', p.gearDriveMode);
+  sp.set('gtau', p.gearTorqueAmp.toFixed(2));
+  sp.set('gw', p.gearTorqueFreq.toFixed(2));
+  sp.set('locks', String(computeLockMask(p)));
   return sp.toString();
 }
 
@@ -173,6 +245,24 @@ export function useFlagshipUrlParamSync(active: boolean) {
     if (ds !== undefined) patch.dampingScale = ds;
     const fric = sp.get('fric');
     if (fric === '0' || fric === '1') patch.ignoreFriction = fric === '0';
+    const j6 = num('j6', 0.05, 3.0);
+    if (j6 !== undefined) patch.j6 = j6;
+    const gr = num('gr', 0.5, 3.5);
+    if (gr !== undefined) patch.gearRatio = gr;
+    const gmode = sp.get('gmode');
+    if (gmode === 'off' || gmode === 'step' || gmode === 'sine') patch.gearDriveMode = gmode;
+    const gtau = num('gtau', -12, 12);
+    if (gtau !== undefined) patch.gearTorqueAmp = gtau;
+    const gw = num('gw', 0.2, 12);
+    if (gw !== undefined) patch.gearTorqueFreq = gw;
+    const locksRaw = num('locks', 0, 15);
+    if (locksRaw !== undefined) {
+      const m = Math.round(locksRaw);
+      patch.lockBeam = (m & 1) !== 0;
+      patch.lockUpper = (m & 2) !== 0;
+      patch.lockPendulum = (m & 4) !== 0;
+      patch.lockGears = (m & 8) !== 0;
+    }
 
     if (Object.keys(patch).length > 0) setParams(patch);
   }, [active, location.pathname, location.search, setParams]);

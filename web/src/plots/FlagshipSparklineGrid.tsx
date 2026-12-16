@@ -139,8 +139,11 @@ export function FlagshipSparklineGrid({
             ctx.lineTo(ox + padX + pw, zeroY);
             ctx.stroke();
 
+            const compactCell = cw < 130;
             ctx.fillStyle = cell.color;
-            ctx.font = 'italic 600 10.5px "STIX Two Text", Georgia, serif';
+            ctx.font = compactCell
+              ? 'italic 600 9.5px "STIX Two Text", Georgia, serif'
+              : 'italic 600 10.5px "STIX Two Text", Georgia, serif';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'top';
             ctx.fillText(cell.label, ox + padX, oy + 3);
@@ -148,9 +151,14 @@ export function FlagshipSparklineGrid({
             if (samples.length > 0) {
               const latest = samples[samples.length - 1][cell.key];
               ctx.fillStyle = PAPER_TOKENS.muted;
-              ctx.font = '500 9.5px "JetBrains Mono", monospace';
+              ctx.font = compactCell
+                ? '500 8.5px "JetBrains Mono", monospace'
+                : '500 9.5px "JetBrains Mono", monospace';
               ctx.textAlign = 'right';
-              ctx.fillText(`${latest.toFixed(2)} ${cell.unit}`, ox + cw - padX, oy + 3.5);
+              const valueStr = compactCell
+                ? latest.toFixed(2)
+                : `${latest.toFixed(2)} ${cell.unit}`;
+              ctx.fillText(valueStr, ox + cw - padX, oy + 3.5);
             }
 
             if (samples.length >= 2) {

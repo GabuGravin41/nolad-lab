@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { initWasm } from '../engine/wasmLoader';
 import type { FlagshipSample } from '../plots/FlagshipSparklineGrid';
-import { useFlagshipStore } from '../store/useFlagshipStore';
+import { computeLockMask, type GearDriveMode, useFlagshipStore } from '../store/useFlagshipStore';
 import type { Flagship12DofEngine } from '../wasm-pkg/nolad_engine';
 import {
   PAPER_TOKENS,
   type Point,
   drawDamper,
   drawDisk,
+  drawForceArrow,
   drawGear,
   drawGround,
   drawMass,
@@ -22,6 +23,8 @@ export interface FlagshipLiveSnapshot {
   theta8: number;
   beta: number;
   s: number;
+  omega6: number;
+  tau6: number;
 }
 
 interface Flagship12DofStageProps {
@@ -30,6 +33,21 @@ interface Flagship12DofStageProps {
   compact?: boolean;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
+}
+
+type DragBodyId = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+interface HitCircle {
+  body: DragBodyId;
+  x: number;
+  y: number;
+  r: number;
+}
+
+function encodeGearMode(mode: GearDriveMode): number {
+  if (mode === 'step') return 1;
+  if (mode === 'sine') return 2;
+  return 0;
 }
 
 function drawTorsionSpiral(
@@ -55,6 +73,55 @@ function drawTorsionSpiral(
     else ctx.lineTo(x, y);
   }
   ctx.stroke();
+
+  ctx.fillStyle = PAPER_TOKENS.paper;
+  ctx.strokeStyle = PAPER_TOKENS.ink;
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCurvedTorqueArrow(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  tau: number,
+  showLabel: boolean,
+) {
+  const dir = tau >= 0 ? -1 : 1; // positive tau6 = CCW (negative canvas angle)
+  const startA = -Math.PI * 0.72;
+  const sweep = Math.min(1.5, Math.max(0.55, Math.abs(tau) * 0.2)) * dir;
+  const endA = startA + sweep;
+
+  ctx.save();
+  ctx.strokeStyle = PAPER_TOKENS.crimson;
+  ctx.fillStyle = PAPER_TOKENS.crimson;
+  ctx.lineWidth = 1.65;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, startA, endA, dir < 0);
+  ctx.stroke();
+
+  const tx = cx + Math.cos(endA) * r;
+  const ty = cy + Math.sin(endA) * r;
+  const tangentAng = endA + (dir < 0 ? -Math.PI * 0.5 : Math.PI * 0.5);
+  const head = 6.5;
+  ctx.beginPath();
+  ctx.moveTo(tx, ty);
+  ctx.lineTo(tx - Math.cos(tangentAng - 0.45) * head, ty - Math.sin(tangentAng - 0.45) * head);
+  ctx.lineTo(tx - Math.cos(tangentAng + 0.45) * head, ty - Math.sin(tangentAng + 0.45) * head);
+  ctx.closePath();
+  ctx.fill();
+
+  if (showLabel) {
+    ctx.font = 'italic 600 10.5px "STIX Two Text", Georgia, serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('τ₆', cx - r - 4, cy - r * 0.35);
+  }
   ctx.restore();
 }
 
@@ -74,8 +141,11 @@ export function Flagship12DofStage({
   const params = useFlagshipStore((s) => s.params);
   const playing = useFlagshipStore((s) => s.playing);
   const speed = useFlagshipStore((s) => s.speed);
+  const showLabels = useFlagshipStore((s) => s.showLabels);
+  const showTrail = useFlagshipStore((s) => s.showTrail);
   const resetToken = useFlagshipStore((s) => s.resetToken);
   const perturbToken = useFlagshipStore((s) => s.perturbToken);
+  const clearTrailToken = useFlagshipStore((s) => s.clearTrailToken);
 
   const paramsRef = useRef(params);
   paramsRef.current = params;
@@ -83,13 +153,29 @@ export function Flagship12DofStage({
   playingRef.current = playing;
   const speedRef = useRef(speed);
   speedRef.current = speed;
+  const showLabelsRef = useRef(showLabels);
+  showLabelsRef.current = showLabels;
+  const showTrailRef = useRef(showTrail);
+  showTrailRef.current = showTrail;
   const onSnapshotRef = useRef(onSnapshot);
   onSnapshotRef.current = onSnapshot;
 
   const sizeRef = useRef<{ width: number; height: number }>({ width: 720, height: 420 });
-  const bobScreenRef = useRef<Point>({ x: 360, y: 310 });
-  const dragRef = useRef<{ active: boolean; px: number; py: number }>({
-    active: false,
+  const hitCirclesRef = useRef<HitCircle[]>([]);
+  const beamBoxRef = useRef<{ cx: number; cy: number; halfSpan: number; beta: number }>({
+    cx: 320,
+    cy: 160,
+    halfSpan: 120,
+    beta: 0,
+  });
+  const dragRef = useRef<{
+    body: DragBodyId | -1;
+    hoverBody: DragBodyId | -1;
+    px: number;
+    py: number;
+  }>({
+    body: -1,
+    hoverBody: -1,
     px: 0,
     py: 0,
   });
@@ -102,7 +188,9 @@ export function Flagship12DofStage({
       if (!alive) return;
       const p = paramsRef.current;
       const eng = new Flagship12DofEngine();
-      eng.set_params(p.gravity, p.stiffnessScale, p.dampingScale, p.ignoreFriction);
+      eng.set_params(p.gravity, p.stiffnessScale, p.dampingScale, p.ignoreFriction, p.j6, p.gearRatio);
+      eng.set_gear_drive(encodeGearMode(p.gearDriveMode), p.gearTorqueAmp, p.gearTorqueFreq);
+      eng.set_locks(computeLockMask(p));
       engineRef.current = eng;
       historyRef.current = [];
       trailRef.current = [];
@@ -115,17 +203,38 @@ export function Flagship12DofStage({
   }, [historyRef]);
 
   useEffect(() => {
-    engineRef.current?.set_params(
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.set_params(
       params.gravity,
       params.stiffnessScale,
       params.dampingScale,
       params.ignoreFriction,
+      params.j6,
+      params.gearRatio,
     );
+    eng.set_gear_drive(encodeGearMode(params.gearDriveMode), params.gearTorqueAmp, params.gearTorqueFreq);
+    eng.set_locks(computeLockMask(params));
   }, [params]);
 
   useEffect(() => {
-    if (resetToken === 0) return;
-    engineRef.current?.reset_canonical();
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.reset_canonical();
+    eng.set_params(
+      paramsRef.current.gravity,
+      paramsRef.current.stiffnessScale,
+      paramsRef.current.dampingScale,
+      paramsRef.current.ignoreFriction,
+      paramsRef.current.j6,
+      paramsRef.current.gearRatio,
+    );
+    eng.set_gear_drive(
+      encodeGearMode(paramsRef.current.gearDriveMode),
+      paramsRef.current.gearTorqueAmp,
+      paramsRef.current.gearTorqueFreq,
+    );
+    eng.set_locks(computeLockMask(paramsRef.current));
     historyRef.current = [];
     trailRef.current = [];
   }, [resetToken, historyRef]);
@@ -136,14 +245,19 @@ export function Flagship12DofStage({
   }, [perturbToken]);
 
   useEffect(() => {
+    if (clearTrailToken === 0) return;
+    trailRef.current = [];
+  }, [clearTrailToken]);
+
+  useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     const ro = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect;
-      if (!rect) return;
+      if (!rect || rect.width < 10 || rect.height < 10) return;
       sizeRef.current = {
-        width: Math.max(280, Math.floor(rect.width)),
-        height: Math.max(220, Math.floor(rect.height)),
+        width: Math.max(120, Math.floor(rect.width)),
+        height: Math.max(80, Math.floor(rect.height)),
       };
     });
     ro.observe(el);
@@ -163,20 +277,27 @@ export function Flagship12DofStage({
       const { width, height } = sizeRef.current;
 
       if (eng) {
-        const scale = Math.max(54, Math.min(102, Math.min(width / 7.2, height / 4.4)));
+        const scale = Math.max(24, Math.min(102, Math.min(width / 7.2, height / 4.3)));
 
+        let dragBody = -1;
         let dragFx = 0;
         let dragFy = 0;
-        if (dragRef.current.active) {
-          const dxPx = dragRef.current.px - bobScreenRef.current.x;
-          const dyPx = dragRef.current.py - bobScreenRef.current.y;
-          dragFx = Math.max(-45, Math.min(45, (dxPx / scale) * 28));
-          // World Y for bob_world_xy is upward positive, Canvas Y is downward positive
-          dragFy = Math.max(-45, Math.min(45, (-dyPx / scale) * 28));
+        let activeAnchor: Point | null = null;
+
+        if (dragRef.current.body >= 0) {
+          dragBody = dragRef.current.body;
+          const anchor = hitCirclesRef.current.find((c) => c.body === dragBody);
+          if (anchor) {
+            activeAnchor = { x: anchor.x, y: anchor.y };
+            const dxPx = dragRef.current.px - anchor.x;
+            const dyPx = dragRef.current.py - anchor.y;
+            dragFx = Math.max(-45, Math.min(45, (dxPx / scale) * 28));
+            dragFy = Math.max(-45, Math.min(45, (-dyPx / scale) * 28));
+          }
         }
 
         if (playingRef.current) {
-          eng.step(rawDt * speedRef.current, dragFx, dragFy);
+          eng.step(rawDt * speedRef.current, dragBody, dragFx, dragFy);
         }
 
         const st = eng.get_state();
@@ -193,7 +314,9 @@ export function Flagship12DofStage({
         const theta7 = st[10];
         const theta8 = st[11];
         const colS = st[12];
+        const omega6 = st[13];
         const energy = st[14];
+        const tau6 = st.length > 17 ? st[17] : 0;
 
         if (playingRef.current) {
           const hist = historyRef.current;
@@ -206,7 +329,7 @@ export function Flagship12DofStage({
 
         if (onSnapshotRef.current && now - lastTelemetryRef.current > 80) {
           lastTelemetryRef.current = now;
-          onSnapshotRef.current({ t, energy, theta7, theta8, beta, s: colS });
+          onSnapshotRef.current({ t, energy, theta7, theta8, beta, s: colS, omega6, tau6 });
         }
 
         if (canvas) {
@@ -225,7 +348,7 @@ export function Flagship12DofStage({
             ctx.fillStyle = PAPER_TOKENS.paper;
             ctx.fillRect(0, 0, width, height);
 
-            // Subtle exam paper grid
+            // Exam paper grid
             ctx.strokeStyle = '#ECE9DF';
             ctx.lineWidth = 0.7;
             ctx.beginPath();
@@ -239,17 +362,20 @@ export function Flagship12DofStage({
             }
             ctx.stroke();
 
-            // Exam header strip mirroring screenshots
+            const labelsVisible = showLabelsRef.current && scale >= 36;
+            const labelFont = 'italic 500 10.5px "STIX Two Text", Georgia, serif';
+
+            // Exam header strip
             ctx.fillStyle = PAPER_TOKENS.muted;
             ctx.font = 'italic 10px "STIX Two Text", Georgia, serif';
             ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
             ctx.fillText('Final Exam · Engineering Mechanics II · Problem 7 (12-DOF)', 14, 15);
             ctx.textAlign = 'right';
             ctx.font = '600 10.5px "JetBrains Mono", monospace';
             ctx.fillStyle = PAPER_TOKENS.ink;
-            ctx.fillText(`t = ${t.toFixed(2)} s`, width - 44, 15);
+            ctx.fillText(`t = ${t.toFixed(2)} s`, width - (onToggleExpand ? 44 : 14), 15);
 
-            // Struck-through frictionless line when ignoreFriction is active
             ctx.textAlign = 'left';
             ctx.font = 'italic 10px "STIX Two Text", Georgia, serif';
             if (paramsRef.current.ignoreFriction) {
@@ -274,36 +400,16 @@ export function Flagship12DofStage({
               );
             }
 
-            // World geometry layout in pixels
-            const cx = width * 0.46;
-            const ceilingY = Math.max(48, height * 0.14);
+            // World geometry layout
+            const cx = width * 0.45;
+            const ceilingY = Math.max(42, Math.min(62, height * 0.14));
             const beamSpanPx = 3.55 * scale;
             const halfBeamPx = beamSpanPx * 0.5;
-            const beamEquilY = ceilingY + 1.28 * scale;
+            const beamEquilY = ceilingY + 1.24 * scale;
 
-            const leftTopAnchor: Point = { x: cx - halfBeamPx - 14, y: ceilingY };
-            const rightTopAnchor: Point = { x: cx + halfBeamPx + 6, y: ceilingY };
-
-            // Ceiling plate
-            drawGround(
-              ctx,
-              { x: cx - halfBeamPx - 58, y: ceilingY },
-              { x: cx + halfBeamPx + 84, y: ceilingY },
-              'top',
-            );
-
-            // Top-left spiral spring k_phi & right pivot O
-            drawTorsionSpiral(ctx, leftTopAnchor.x, leftTopAnchor.y, 11, phi);
-            ctx.fillStyle = PAPER_TOKENS.ink;
-            ctx.font = 'italic 11px "STIX Two Text", Georgia, serif';
-            ctx.textAlign = 'right';
-            ctx.fillText('k_φ', leftTopAnchor.x - 14, ceilingY + 18);
-
-            // Beam center with heave z and sway phi
             const swayPx = 0.65 * scale * Math.sin(phi);
             const beamCx = cx + swayPx;
             const beamCy = beamEquilY + z * scale * 0.85;
-
             const cosB = Math.cos(beta);
             const sinB = Math.sin(beta);
             const beamToWorld = (lx: number, ly: number): Point => ({
@@ -311,113 +417,303 @@ export function Flagship12DofStage({
               y: beamCy + lx * sinB + ly * cosB,
             });
 
-            const leftHinge = beamToWorld(-halfBeamPx + 10, -4);
-            const rightHinge = beamToWorld(halfBeamPx - 10, -4);
+            beamBoxRef.current = { cx: beamCx, cy: beamCy, halfSpan: halfBeamPx, beta };
 
-            // Left suspension strut: spring kL + parallel damper cL
-            const strutDirX = leftHinge.x - leftTopAnchor.x;
-            const strutDirY = leftHinge.y - leftTopAnchor.y;
-            const strutLen = Math.max(1, Math.hypot(strutDirX, strutDirY));
-            const pNormX = -strutDirY / strutLen;
-            const pNormY = strutDirX / strutLen;
+            const hingeInset = 10;
+            const leftTopAnchor: Point = { x: cx - halfBeamPx + hingeInset, y: ceilingY };
+            const rightTopAnchor: Point = { x: cx + halfBeamPx - hingeInset, y: ceilingY };
+            const leftHinge = beamToWorld(-halfBeamPx + hingeInset, -4);
+            const rightHinge = beamToWorld(halfBeamPx - hingeInset, -4);
+
+            // Ceiling plate
+            drawGround(
+              ctx,
+              { x: leftTopAnchor.x - 42, y: ceilingY },
+              { x: rightTopAnchor.x + 68, y: ceilingY },
+              'top',
+            );
+
+            // Left Suspension Strut: yoke centered on k_phi spiral pin
+            const sDirX = leftHinge.x - leftTopAnchor.x;
+            const sDirY = leftHinge.y - leftTopAnchor.y;
+            const sLen = Math.max(1, Math.hypot(sDirX, sDirY));
+            const sUx = sDirX / sLen;
+            const sUy = sDirY / sLen;
+            // (-sUy, sUx) points left when pointing down
+            const sNormX = -sUy;
+            const sNormY = sUx;
+            const yokeOff = Math.min(8, sLen * 0.12);
+            const yokeHalf = 8;
+
+            const lTopYoke: Point = {
+              x: leftTopAnchor.x + sUx * yokeOff,
+              y: leftTopAnchor.y + sUy * yokeOff,
+            };
+            const lBotYoke: Point = {
+              x: leftHinge.x - sUx * yokeOff,
+              y: leftHinge.y - sUy * yokeOff,
+            };
+
+            ctx.strokeStyle = PAPER_TOKENS.ink;
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            ctx.moveTo(leftTopAnchor.x, leftTopAnchor.y);
+            ctx.lineTo(lTopYoke.x, lTopYoke.y);
+            ctx.moveTo(lTopYoke.x - sNormX * yokeHalf, lTopYoke.y - sNormY * yokeHalf);
+            ctx.lineTo(lTopYoke.x + sNormX * yokeHalf, lTopYoke.y + sNormY * yokeHalf);
+            ctx.moveTo(lBotYoke.x - sNormX * yokeHalf, lBotYoke.y - sNormY * yokeHalf);
+            ctx.lineTo(lBotYoke.x + sNormX * yokeHalf, lBotYoke.y + sNormY * yokeHalf);
+            ctx.moveTo(lBotYoke.x, lBotYoke.y);
+            ctx.lineTo(leftHinge.x, leftHinge.y);
+            ctx.stroke();
+
+            // Inner spring kL & outer damper cL
             drawSpring(
               ctx,
-              { x: leftTopAnchor.x + pNormX * 8, y: leftTopAnchor.y + pNormY * 8 },
-              { x: leftHinge.x + pNormX * 8, y: leftHinge.y + pNormY * 8 },
-              10,
-              11,
+              { x: lTopYoke.x - sNormX * yokeHalf, y: lTopYoke.y - sNormY * yokeHalf },
+              { x: lBotYoke.x - sNormX * yokeHalf, y: lBotYoke.y - sNormY * yokeHalf },
+              9,
+              9.5,
               PAPER_TOKENS.ink,
             );
             drawDamper(
               ctx,
-              { x: leftTopAnchor.x - pNormX * 9, y: leftTopAnchor.y - pNormY * 9 },
-              { x: leftHinge.x - pNormX * 9, y: leftHinge.y - pNormY * 9 },
-              11,
-              PAPER_TOKENS.muted,
+              { x: lTopYoke.x + sNormX * yokeHalf, y: lTopYoke.y + sNormY * yokeHalf },
+              { x: lBotYoke.x + sNormX * yokeHalf, y: lBotYoke.y + sNormY * yokeHalf },
+              10,
+              paramsRef.current.ignoreFriction ? PAPER_TOKENS.muted : PAPER_TOKENS.sage,
             );
 
-            // Right suspension strut: blue spring + kR damper
+            // Torsion spiral k_phi centered at leftTopAnchor
+            drawTorsionSpiral(
+              ctx,
+              leftTopAnchor.x,
+              leftTopAnchor.y,
+              Math.max(7, Math.min(12, 0.13 * scale)),
+              phi,
+            );
+
+            // Right Suspension Strut: pivot O, dashed vertical, phi arc, yoke
             const rDirX = rightHinge.x - rightTopAnchor.x;
             const rDirY = rightHinge.y - rightTopAnchor.y;
             const rLen = Math.max(1, Math.hypot(rDirX, rDirY));
-            const rNormX = -rDirY / rLen;
-            const rNormY = rDirX / rLen;
+            const rUx = rDirX / rLen;
+            const rUy = rDirY / rLen;
+            const rNormX = -rUy;
+            const rNormY = rUx;
+            const rYokeOff = Math.min(8, rLen * 0.12);
+
+            // Dashed vertical reference & phi arc from O
+            ctx.save();
+            ctx.strokeStyle = PAPER_TOKENS.muted;
+            ctx.lineWidth = 0.9;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(rightTopAnchor.x, rightTopAnchor.y);
+            ctx.lineTo(rightTopAnchor.x, rightTopAnchor.y + Math.min(64, rLen * 0.55));
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const rStrutAngle = Math.atan2(rDirY, rDirX);
+            if (Math.abs(rStrutAngle - Math.PI * 0.5) > 0.02) {
+              ctx.strokeStyle = PAPER_TOKENS.slate;
+              ctx.lineWidth = 1.05;
+              ctx.beginPath();
+              ctx.arc(
+                rightTopAnchor.x,
+                rightTopAnchor.y,
+                24,
+                Math.min(Math.PI * 0.5, rStrutAngle),
+                Math.max(Math.PI * 0.5, rStrutAngle),
+              );
+              ctx.stroke();
+            }
+            ctx.restore();
+
+            const rTopYoke: Point = {
+              x: rightTopAnchor.x + rUx * rYokeOff,
+              y: rightTopAnchor.y + rUy * rYokeOff,
+            };
+            const rBotYoke: Point = {
+              x: rightHinge.x - rUx * rYokeOff,
+              y: rightHinge.y - rUy * rYokeOff,
+            };
+
+            ctx.strokeStyle = PAPER_TOKENS.ink;
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            ctx.moveTo(rightTopAnchor.x, rightTopAnchor.y);
+            ctx.lineTo(rTopYoke.x, rTopYoke.y);
+            ctx.moveTo(rTopYoke.x - rNormX * yokeHalf, rTopYoke.y - rNormY * yokeHalf);
+            ctx.lineTo(rTopYoke.x + rNormX * yokeHalf, rTopYoke.y + rNormY * yokeHalf);
+            ctx.moveTo(rBotYoke.x - rNormX * yokeHalf, rBotYoke.y - rNormY * yokeHalf);
+            ctx.lineTo(rBotYoke.x + rNormX * yokeHalf, rBotYoke.y + rNormY * yokeHalf);
+            ctx.moveTo(rBotYoke.x, rBotYoke.y);
+            ctx.lineTo(rightHinge.x, rightHinge.y);
+            ctx.stroke();
+
+            // Inner blue spring & outer kR damper
             drawSpring(
               ctx,
-              { x: rightTopAnchor.x - rNormX * 8, y: rightTopAnchor.y - rNormY * 8 },
-              { x: rightHinge.x - rNormX * 8, y: rightHinge.y - rNormY * 8 },
-              11,
-              11,
+              { x: rTopYoke.x + rNormX * yokeHalf, y: rTopYoke.y + rNormY * yokeHalf },
+              { x: rBotYoke.x + rNormX * yokeHalf, y: rBotYoke.y + rNormY * yokeHalf },
+              10,
+              9.5,
               PAPER_TOKENS.slate,
             );
             drawDamper(
               ctx,
-              { x: rightTopAnchor.x + rNormX * 9, y: rightTopAnchor.y + rNormY * 9 },
-              { x: rightHinge.x + rNormX * 9, y: rightHinge.y + rNormY * 9 },
-              11,
-              PAPER_TOKENS.muted,
+              { x: rTopYoke.x - rNormX * yokeHalf, y: rTopYoke.y - rNormY * yokeHalf },
+              { x: rBotYoke.x - rNormX * yokeHalf, y: rBotYoke.y - rNormY * yokeHalf },
+              10,
+              paramsRef.current.ignoreFriction ? PAPER_TOKENS.muted : PAPER_TOKENS.sage,
             );
 
-            // Vertical z(t) double arrow indicator on far left
-            const zIndicatorX = Math.max(32, leftTopAnchor.x - 42);
+            // Pivot O pin circle
+            ctx.fillStyle = PAPER_TOKENS.paper;
+            ctx.strokeStyle = PAPER_TOKENS.ink;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(rightTopAnchor.x, rightTopAnchor.y, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            if (labelsVisible) {
+              ctx.fillStyle = PAPER_TOKENS.ink;
+              ctx.font = labelFont;
+              ctx.textAlign = 'right';
+              ctx.fillText('k_φ', leftTopAnchor.x - 15, ceilingY + 17);
+              const lMidX = (lTopYoke.x + lBotYoke.x) * 0.5;
+              const lMidY = (lTopYoke.y + lBotYoke.y) * 0.5;
+              ctx.fillStyle = paramsRef.current.ignoreFriction
+                ? PAPER_TOKENS.muted
+                : PAPER_TOKENS.sage;
+              ctx.fillText('c_L', lMidX + sNormX * 17, lMidY + sNormY * 17 + 3);
+              ctx.textAlign = 'left';
+              ctx.fillStyle = PAPER_TOKENS.ink;
+              ctx.fillText('k_L', lMidX - sNormX * 15, lMidY - sNormY * 15 + 3);
+
+              ctx.fillStyle = PAPER_TOKENS.ink;
+              ctx.fillText('O', rightTopAnchor.x + 8, ceilingY + 13);
+              ctx.fillStyle = PAPER_TOKENS.slate;
+              ctx.fillText('φ', rightTopAnchor.x + 7, ceilingY + 34);
+              const rMidX = (rTopYoke.x + rBotYoke.x) * 0.5;
+              const rMidY = (rTopYoke.y + rBotYoke.y) * 0.5;
+              ctx.fillStyle = PAPER_TOKENS.ink;
+              ctx.fillText('k_R', rMidX - rNormX * 16, rMidY - rNormY * 16 + 3);
+            }
+
+            // Vertical z(t) double-headed indicator arrow on far left
+            const zIndicatorX = Math.max(28, leftTopAnchor.x - 36);
             ctx.save();
             ctx.strokeStyle = PAPER_TOKENS.crimson;
             ctx.fillStyle = PAPER_TOKENS.crimson;
             ctx.lineWidth = 1.1;
+            const zTop = beamEquilY - 22;
+            const zBot = beamEquilY + 22;
             ctx.beginPath();
-            ctx.moveTo(zIndicatorX, beamEquilY - 22);
-            ctx.lineTo(zIndicatorX, beamEquilY + 22);
+            ctx.moveTo(zIndicatorX, zTop);
+            ctx.lineTo(zIndicatorX, zBot);
             ctx.stroke();
-            ctx.font = 'italic 11px "STIX Two Text", Georgia, serif';
-            ctx.textAlign = 'right';
-            ctx.fillText('z(t)', zIndicatorX - 5, beamEquilY + 4);
+            for (const [tipY, dir] of [
+              [zTop, -1],
+              [zBot, 1],
+            ] as const) {
+              ctx.beginPath();
+              ctx.moveTo(zIndicatorX, tipY);
+              ctx.lineTo(zIndicatorX - 3, tipY - dir * 5.5);
+              ctx.lineTo(zIndicatorX + 3, tipY - dir * 5.5);
+              ctx.closePath();
+              ctx.fill();
+            }
+            if (labelsVisible) {
+              ctx.font = labelFont;
+              ctx.textAlign = 'right';
+              ctx.fillText('z(t)', zIndicatorX - 5, beamEquilY + 4);
+            }
             ctx.restore();
 
-            // Draw Beam-mounted upper assemblies inside rotated frame
-            const diskR = 0.28 * scale;
-            const diskLocalX = -0.34 * halfBeamPx + x * scale * 0.72;
+            // Beam-frame assemblies
+            const diskR = Math.max(15, 0.27 * scale);
+            const diskRestX = -0.34 * halfBeamPx;
+            const diskLocalX = diskRestX + x * scale * 0.72;
             const diskLocalY = -6 - diskR;
-            const blockW = 0.34 * scale;
-            const blockH = 0.24 * scale;
+            const blockW = Math.max(26, 0.34 * scale);
+            const blockH = Math.max(20, 0.24 * scale);
             const m3LocalX = 0.38 * halfBeamPx + y * scale * 0.72;
             const m3LocalY = -6 - blockH;
-            const m4LocalW = 0.24 * scale;
-            const m4LocalH = 0.19 * scale;
-            const m4LocalY = m3LocalY - 0.36 * scale - m4LocalH + u * scale * 0.55;
+            const m4LocalW = Math.max(22, 0.24 * scale);
+            const m4LocalH = Math.max(18, 0.19 * scale);
+            const postTopY = m3LocalY - 0.76 * scale;
+            const m4LocalY = Math.max(
+              postTopY + 3,
+              Math.min(m3LocalY - m4LocalH - 5, m3LocalY - 0.36 * scale - m4LocalH + u * scale * 0.55),
+            );
+            const pulleyX = halfBeamPx + 8;
+            const pulleyY = 0;
+            const pulleyR = Math.max(9, 0.14 * scale);
+
+            // Rack & meshing gear train geometry in beam frame
+            const rackY = 10;
+            const rackH = 6;
+            const rackHalfLen = Math.max(26, 0.52 * scale);
+            const g2R = Math.max(9, 0.12 * scale);
+            const g1R = Math.max(13, 0.18 * scale);
+            const g2X = diskRestX;
+            const g2Y = rackY + rackH + 2.5 + g2R;
+            const meshAngle = 0.62;
+            const meshDist = g1R + g2R + 1.5;
+            const g1X = g2X - meshDist * Math.cos(meshAngle);
+            const g1Y = g2Y + meshDist * Math.sin(meshAngle);
+
+            const activeDragBody = dragRef.current.body;
+            const hoverDragBody = dragRef.current.hoverBody;
 
             ctx.save();
             ctx.translate(beamCx, beamCy);
             ctx.rotate(beta);
 
             // Rigid beam body
+            const beamHighlight = activeDragBody === 5 || hoverDragBody === 5;
             ctx.fillStyle = PAPER_TOKENS.surface;
-            ctx.strokeStyle = PAPER_TOKENS.ink;
-            ctx.lineWidth = 1.75;
+            ctx.strokeStyle = beamHighlight ? PAPER_TOKENS.crimson : PAPER_TOKENS.ink;
+            ctx.lineWidth = beamHighlight ? 2.2 : 1.75;
             ctx.fillRect(-halfBeamPx, -6, beamSpanPx, 12);
             ctx.strokeRect(-halfBeamPx, -6, beamSpanPx, 12);
 
+            // Guide slot recessed into beam for disk-to-rack clevis pin
+            const slotLeft = -0.82 * halfBeamPx;
+            const slotRight = 0.04 * halfBeamPx;
+            ctx.fillStyle = '#D5D1C7';
+            ctx.strokeStyle = PAPER_TOKENS.muted;
+            ctx.lineWidth = 0.9;
+            ctx.fillRect(slotLeft, -2, slotRight - slotLeft, 4);
+            ctx.strokeRect(slotLeft, -2, slotRight - slotLeft, 4);
+
             // Left upright wall bracket on beam
             const bracketX = -halfBeamPx + 14;
+            ctx.strokeStyle = PAPER_TOKENS.ink;
+            ctx.lineWidth = 1.75;
             ctx.beginPath();
             ctx.moveTo(bracketX, -6);
             ctx.lineTo(bracketX, -diskR * 2 - 4);
             ctx.stroke();
 
-            // k1 & c1 between left bracket and rolling disk m2
+            // k1 & c1 between left bracket and disk m2
             drawSpring(
               ctx,
               { x: bracketX, y: diskLocalY - 6 },
-              { x: diskLocalX - diskR * 0.85, y: diskLocalY - 6 },
+              { x: diskLocalX - diskR * 0.88, y: diskLocalY - 6 },
               7,
-              10,
+              9.5,
               PAPER_TOKENS.ink,
             );
             drawDamper(
               ctx,
               { x: bracketX, y: diskLocalY + 11 },
-              { x: diskLocalX - diskR * 0.85, y: diskLocalY + 11 },
-              10,
-              PAPER_TOKENS.muted,
+              { x: diskLocalX - diskR * 0.88, y: diskLocalY + 11 },
+              9.5,
+              paramsRef.current.ignoreFriction ? PAPER_TOKENS.muted : PAPER_TOKENS.sage,
             );
 
             // Spring k2 between disk m2 and block m3
@@ -426,18 +722,67 @@ export function Flagship12DofStage({
               { x: diskLocalX + diskR * 0.9, y: diskLocalY + 6 },
               { x: m3LocalX - blockW * 0.5, y: diskLocalY + 6 },
               6,
-              10,
+              9.5,
               PAPER_TOKENS.slate,
             );
 
-            // Disk m2, R with eccentric marker dot
-            drawDisk(ctx, diskLocalX, diskLocalY, diskR, psi, PAPER_TOKENS.ink, PAPER_TOKENS.crimson);
-            ctx.fillStyle = PAPER_TOKENS.ink;
-            ctx.font = 'italic 11px "STIX Two Text", Georgia, serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('m₂, R', diskLocalX, diskLocalY - diskR - 6);
+            // Vertical clevis rod linking disk hub through beam slot to rack bar underneath
+            ctx.strokeStyle = PAPER_TOKENS.ink;
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.moveTo(diskLocalX, diskLocalY);
+            ctx.lineTo(diskLocalX, rackY);
+            ctx.stroke();
 
-            // Mass m3 & vertical spring k3 + red mass m4
+            // Toothed horizontal rack bar riding under beam
+            const rackLeft = diskLocalX - rackHalfLen;
+            ctx.fillStyle = PAPER_TOKENS.surface;
+            ctx.strokeStyle = PAPER_TOKENS.ink;
+            ctx.lineWidth = 1.3;
+            ctx.fillRect(rackLeft, rackY, rackHalfLen * 2, rackH);
+            ctx.strokeRect(rackLeft, rackY, rackHalfLen * 2, rackH);
+
+            // Translating rack teeth anchored to rack coordinate frame
+            const toothPitch = Math.max(5.5, 0.068 * scale);
+            ctx.beginPath();
+            for (let tx = rackLeft + 3; tx <= rackLeft + rackHalfLen * 2 - toothPitch; tx += toothPitch) {
+              ctx.moveTo(tx, rackY + rackH);
+              ctx.lineTo(tx + toothPitch * 0.25, rackY + rackH + 3.2);
+              ctx.lineTo(tx + toothPitch * 0.55, rackY + rackH + 3.2);
+              ctx.lineTo(tx + toothPitch * 0.8, rackY + rackH);
+            }
+            ctx.stroke();
+
+            // Guide rollers cradling rack
+            for (const rx of [g2X - rackHalfLen * 0.36, g2X + rackHalfLen * 0.36]) {
+              ctx.fillStyle = PAPER_TOKENS.paper;
+              ctx.beginPath();
+              ctx.arc(rx, rackY - 2, 2.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+
+            // Disk m2, R with eccentric marker dot
+            const diskHighlight = activeDragBody === 1 || hoverDragBody === 1;
+            drawDisk(
+              ctx,
+              diskLocalX,
+              diskLocalY,
+              diskR,
+              psi,
+              diskHighlight ? PAPER_TOKENS.crimson : PAPER_TOKENS.ink,
+              PAPER_TOKENS.crimson,
+            );
+            ctx.fillStyle = PAPER_TOKENS.paper;
+            ctx.strokeStyle = PAPER_TOKENS.ink;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(diskLocalX, diskLocalY, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Block m3 + Vertical guide post + coil k3 + block m4
+            const m3Highlight = activeDragBody === 2 || hoverDragBody === 2;
             drawMass(
               ctx,
               m3LocalX - blockW * 0.5,
@@ -447,15 +792,29 @@ export function Flagship12DofStage({
               'm₃',
               PAPER_TOKENS.slateTint,
               PAPER_TOKENS.ink,
+              m3Highlight,
             );
+
+            // Rigid steel guide rod rising out of m3
+            ctx.strokeStyle = PAPER_TOKENS.muted;
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.moveTo(m3LocalX, m3LocalY);
+            ctx.lineTo(m3LocalX, postTopY);
+            ctx.moveTo(m3LocalX - 6, postTopY);
+            ctx.lineTo(m3LocalX + 6, postTopY);
+            ctx.stroke();
+
             drawSpring(
               ctx,
               { x: m3LocalX, y: m3LocalY },
               { x: m3LocalX, y: m4LocalY + m4LocalH },
               6,
-              10,
+              9.5,
               PAPER_TOKENS.crimson,
             );
+
+            const m4Highlight = activeDragBody === 3 || hoverDragBody === 3;
             drawMass(
               ctx,
               m3LocalX - m4LocalW * 0.5,
@@ -465,13 +824,16 @@ export function Flagship12DofStage({
               'm₄',
               PAPER_TOKENS.crimsonTint,
               PAPER_TOKENS.crimson,
+              m4Highlight,
             );
+            // Guide collar bushings at m4 top/bottom
+            ctx.fillStyle = PAPER_TOKENS.ink;
+            ctx.fillRect(m3LocalX - 2.5, m4LocalY - 2, 5, 2.5);
+            ctx.fillRect(m3LocalX - 2.5, m4LocalY + m4LocalH - 0.5, 5, 2.5);
 
-            // Pulley wheel Rp at right end of beam
-            const pulleyX = halfBeamPx + 8;
-            const pulleyY = 0;
-            const pulleyR = 0.14 * scale;
-            drawDisk(ctx, pulleyX, pulleyY, pulleyR, y * 2.5, PAPER_TOKENS.ink, PAPER_TOKENS.ink);
+            // Pulley wheel Rp rotated by exact cable travel (y + w)/(2*0.22)
+            const pulleySpin = (y + w) / (2 * 0.22);
+            drawDisk(ctx, pulleyX, pulleyY, pulleyR, pulleySpin, PAPER_TOKENS.ink, PAPER_TOKENS.ink);
             ctx.beginPath();
             ctx.moveTo(m3LocalX + blockW * 0.5, m3LocalY + blockH * 0.45);
             ctx.lineTo(pulleyX, pulleyY - pulleyR);
@@ -479,44 +841,93 @@ export function Flagship12DofStage({
             ctx.lineWidth = 1.25;
             ctx.stroke();
 
-            // Meshing Gears J6 & Pinion below left-center of beam
-            const g1X = -halfBeamPx * 0.54;
-            const g1Y = 0.28 * scale;
-            const g1R = 0.18 * scale;
-            const g2R = 0.12 * scale;
-            const g2X = g1X + g1R + g2R + 2;
-            const g2Y = g1Y;
+            // Bearing hanger struts from beam bottom down to J6 & pinion centers
             ctx.strokeStyle = PAPER_TOKENS.ink;
-            ctx.lineWidth = 1.3;
+            ctx.lineWidth = 1.35;
             ctx.beginPath();
             ctx.moveTo(g1X, 6);
             ctx.lineTo(g1X, g1Y);
             ctx.moveTo(g2X, 6);
             ctx.lineTo(g2X, g2Y);
             ctx.stroke();
-            drawGear(ctx, g1X, g1Y, g1R, 14, theta6, PAPER_TOKENS.ink, PAPER_TOKENS.surface);
-            drawGear(ctx, g2X, g2Y, g2R, 10, -theta6 * 1.5 + 0.15, PAPER_TOKENS.slate, PAPER_TOKENS.slateTint);
+
+            // Meshing gear angles: +theta6 = CCW on g1 => +theta6*ratio = CW on g2 => +x rightward rack
+            const gearRatio = paramsRef.current.gearRatio;
+            const g1Highlight = activeDragBody === 6 || hoverDragBody === 6;
+            drawGear(
+              ctx,
+              g1X,
+              g1Y,
+              g1R,
+              15,
+              -theta6,
+              g1Highlight ? PAPER_TOKENS.crimson : PAPER_TOKENS.ink,
+              PAPER_TOKENS.surface,
+            );
+            drawGear(
+              ctx,
+              g2X,
+              g2Y,
+              g2R,
+              10,
+              theta6 * gearRatio + Math.PI / 10,
+              PAPER_TOKENS.slate,
+              PAPER_TOKENS.slateTint,
+            );
+            if (Math.abs(tau6) > 0.05) {
+              drawCurvedTorqueArrow(ctx, g1X, g1Y, g1R + 8, tau6, labelsVisible);
+            }
+
+            if (labelsVisible) {
+              ctx.font = labelFont;
+              ctx.textAlign = 'center';
+              ctx.fillStyle = PAPER_TOKENS.ink;
+              ctx.fillText('k₁', (bracketX + diskLocalX - diskR) * 0.5, diskLocalY - 12);
+              ctx.fillStyle = PAPER_TOKENS.muted;
+              ctx.fillText('c₁', (bracketX + diskLocalX - diskR) * 0.5, diskLocalY + 23);
+              ctx.fillStyle = PAPER_TOKENS.ink;
+              ctx.fillText('m₂, R', diskLocalX, diskLocalY - diskR - 6);
+              ctx.fillStyle = PAPER_TOKENS.slate;
+              ctx.fillText('k₂', (diskLocalX + diskR + m3LocalX - blockW * 0.5) * 0.5, diskLocalY - 2);
+              ctx.fillStyle = PAPER_TOKENS.crimson;
+              ctx.textAlign = 'left';
+              ctx.fillText('k₃', m3LocalX + 8, (m3LocalY + m4LocalY + m4LocalH) * 0.5 + 3);
+              ctx.fillStyle = PAPER_TOKENS.ink;
+              ctx.fillText('R_p', pulleyX + pulleyR * 0.6, -pulleyR - 5);
+              ctx.fillStyle = PAPER_TOKENS.muted;
+              ctx.fillText('rack', rackLeft + rackHalfLen * 2 + 4, rackY + 5);
+              ctx.textAlign = 'right';
+              ctx.fillStyle = PAPER_TOKENS.ink;
+              ctx.fillText('J₆', g1X - g1R - 4, g1Y + 2);
+              ctx.fillStyle = PAPER_TOKENS.slate;
+              ctx.fillText('ω₆', g2X + g2R + 12, g2Y + g2R * 0.9);
+            }
 
             ctx.restore();
 
-            // Hanging mass m5 + spring k4 on right (world vertical frame)
-            const pulleyEdgeWorld = beamToWorld(halfBeamPx + 8 + pulleyR, 0);
-            const m5W = 0.25 * scale;
-            const m5H = 0.23 * scale;
-            const m5CenterY = Math.min(
-              height - 62,
-              pulleyEdgeWorld.y + 0.55 * scale + w * scale * 0.75,
+            // World-frame hanging mass m5 + spring k4 + raised ground support
+            const pulleyCenterWorld = beamToWorld(pulleyX, pulleyY);
+            const pulleyDropX = pulleyCenterWorld.x + pulleyR;
+            const pulleyDropY = pulleyCenterWorld.y;
+            const m5W = Math.max(28, 0.3 * scale);
+            const m5H = Math.max(22, 0.25 * scale);
+            const floorY = Math.min(height - 46, beamEquilY + 1.55 * scale);
+            const m5MinY = pulleyDropY + m5H * 0.55 + 8;
+            const m5MaxY = Math.max(m5MinY + 6, floorY - m5H * 0.5 - 24);
+            const m5CenterY = Math.max(
+              m5MinY,
+              Math.min(m5MaxY, pulleyDropY + 0.44 * scale + w * scale * 0.65),
             );
-            const m5X = pulleyEdgeWorld.x;
-            const floorY = height - 18;
+            const m5X = pulleyDropX;
 
             ctx.strokeStyle = PAPER_TOKENS.ink;
             ctx.lineWidth = 1.25;
             ctx.beginPath();
-            ctx.moveTo(pulleyEdgeWorld.x, pulleyEdgeWorld.y);
+            ctx.moveTo(pulleyDropX, pulleyDropY);
             ctx.lineTo(m5X, m5CenterY - m5H * 0.5);
             ctx.stroke();
 
+            const m5Highlight = activeDragBody === 4 || hoverDragBody === 4;
             drawMass(
               ctx,
               m5X - m5W * 0.5,
@@ -526,24 +937,31 @@ export function Flagship12DofStage({
               'm₅',
               PAPER_TOKENS.surface,
               PAPER_TOKENS.ink,
+              m5Highlight,
             );
             drawSpring(
               ctx,
               { x: m5X, y: m5CenterY + m5H * 0.5 },
               { x: m5X, y: floorY },
-              8,
-              10,
+              7,
+              9.5,
               PAPER_TOKENS.sage,
             );
             drawGround(
               ctx,
-              { x: m5X - 24, y: floorY },
-              { x: m5X + 24, y: floorY },
+              { x: m5X - 26, y: floorY },
+              { x: m5X + 26, y: floorY },
               'bottom',
             );
+            if (labelsVisible) {
+              ctx.fillStyle = PAPER_TOKENS.sage;
+              ctx.font = labelFont;
+              ctx.textAlign = 'left';
+              ctx.fillText('k₄', m5X + 9, (m5CenterY + m5H * 0.5 + floorY) * 0.5 + 3);
+            }
 
-            // Double Pendulum + Telescoping Spring Collar m9 (theta7, theta8, s)
-            const pendPivot = beamToWorld(0.06 * halfBeamPx, 6);
+            // Double Pendulum + Telescoping Spring Collar m9
+            const pendPivot = beamToWorld(0.14 * halfBeamPx, 6);
             const l1Px = 0.92 * scale;
             const l2Px = 0.85 * scale;
 
@@ -551,13 +969,14 @@ export function Flagship12DofStage({
             const j7y = pendPivot.y + l1Px * Math.cos(theta7);
             const bobX = j7x + l2Px * Math.sin(theta8);
             const bobY = j7y + l2Px * Math.cos(theta8);
-            bobScreenRef.current = { x: bobX, y: bobY };
 
             if (playingRef.current) {
               trailRef.current.push({ x: bobX, y: bobY });
               if (trailRef.current.length > 180) trailRef.current.shift();
             }
-            drawTrail(ctx, trailRef.current, PAPER_TOKENS.crimson);
+            if (showTrailRef.current) {
+              drawTrail(ctx, trailRef.current, PAPER_TOKENS.crimson);
+            }
 
             // Rod 1 & Rod 2
             ctx.strokeStyle = PAPER_TOKENS.ink;
@@ -568,11 +987,11 @@ export function Flagship12DofStage({
             ctx.lineTo(bobX, bobY);
             ctx.stroke();
 
-            // Telescoping collar spring k5 + collar mass m9
+            // Collar spring k5 + collar m9
             const sNorm = Math.max(0.18, Math.min(0.84, colS / 1.25));
             const collarCx = pendPivot.x + sNorm * l1Px * Math.sin(theta7);
             const collarCy = pendPivot.y + sNorm * l1Px * Math.cos(theta7);
-            drawSpring(ctx, pendPivot, { x: collarCx, y: collarCy }, 6, 9, PAPER_TOKENS.sage);
+            drawSpring(ctx, pendPivot, { x: collarCx, y: collarCy }, 6, 8.5, PAPER_TOKENS.sage);
 
             ctx.save();
             ctx.translate(collarCx, collarCy);
@@ -580,14 +999,17 @@ export function Flagship12DofStage({
             ctx.fillStyle = PAPER_TOKENS.sageTint;
             ctx.strokeStyle = PAPER_TOKENS.sage;
             ctx.lineWidth = 1.3;
-            ctx.fillRect(-7, -9, 14, 18);
-            ctx.strokeRect(-7, -9, 14, 18);
+            ctx.fillRect(-6.5, -8.5, 13, 17);
+            ctx.strokeRect(-6.5, -8.5, 13, 17);
             ctx.restore();
 
-            ctx.fillStyle = PAPER_TOKENS.sage;
-            ctx.font = 'italic 10.5px "STIX Two Text", Georgia, serif';
-            ctx.textAlign = 'left';
-            ctx.fillText('m₉', collarCx + 11, collarCy + 3);
+            if (labelsVisible) {
+              ctx.fillStyle = PAPER_TOKENS.sage;
+              ctx.font = labelFont;
+              ctx.textAlign = 'left';
+              ctx.fillText('k₅', (pendPivot.x + collarCx) * 0.5 + 7, (pendPivot.y + collarCy) * 0.5 - 2);
+              ctx.fillText('m₉', collarCx + 10, collarCy + 3);
+            }
 
             // Elbow joint theta7
             ctx.fillStyle = '#FFFFFF';
@@ -597,21 +1019,55 @@ export function Flagship12DofStage({
             ctx.arc(j7x, j7y, 3.5, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = PAPER_TOKENS.ink;
-            ctx.fillText('θ₇', j7x + 7, j7y + 4);
+            if (labelsVisible) {
+              ctx.fillStyle = PAPER_TOKENS.ink;
+              ctx.font = labelFont;
+              ctx.textAlign = 'left';
+              ctx.fillText('θ₇', j7x + 7, j7y + 4);
+            }
 
             // Crimson bob m8 (theta8)
+            const bobHighlight = activeDragBody === 0 || hoverDragBody === 0;
             ctx.fillStyle = PAPER_TOKENS.crimson;
-            ctx.strokeStyle = dragRef.current.active ? PAPER_TOKENS.crimson : PAPER_TOKENS.ink;
-            ctx.lineWidth = dragRef.current.active ? 2.4 : 1.5;
+            ctx.strokeStyle = bobHighlight ? PAPER_TOKENS.crimson : PAPER_TOKENS.ink;
+            ctx.lineWidth = bobHighlight ? 2.4 : 1.5;
             ctx.beginPath();
-            ctx.arc(bobX, bobY, 8.5, 0, Math.PI * 2);
+            ctx.arc(bobX, bobY, Math.max(6.5, 8.5 * Math.min(1, scale / 65)), 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = PAPER_TOKENS.crimson;
-            ctx.font = 'italic 11px "STIX Two Text", Georgia, serif';
-            ctx.fillText('m₈ (θ₈)', bobX + 12, bobY + 4);
+            if (labelsVisible) {
+              ctx.fillStyle = PAPER_TOKENS.crimson;
+              ctx.font = 'italic 500 11px "STIX Two Text", Georgia, serif';
+              ctx.textAlign = 'left';
+              ctx.fillText('m₈ (θ₈)', bobX + 11, bobY + 4);
+            }
+
+            // Update hit-test coordinates for multi-body interaction
+            const diskW = beamToWorld(diskLocalX, diskLocalY);
+            const m3W = beamToWorld(m3LocalX, m3LocalY + blockH * 0.5);
+            const m4W = beamToWorld(m3LocalX, m4LocalY + m4LocalH * 0.5);
+            const gearW = beamToWorld(g1X, g1Y);
+
+            hitCirclesRef.current = [
+              { body: 0, x: bobX, y: bobY, r: 24 },
+              { body: 3, x: m4W.x, y: m4W.y, r: Math.max(18, m4LocalW * 0.72) },
+              { body: 1, x: diskW.x, y: diskW.y, r: Math.max(20, diskR + 6) },
+              { body: 2, x: m3W.x, y: m3W.y, r: Math.max(20, blockW * 0.68) },
+              { body: 4, x: m5X, y: m5CenterY, r: Math.max(20, m5W * 0.72) },
+              { body: 6, x: gearW.x, y: gearW.y, r: Math.max(18, g1R + 6) },
+              { body: 5, x: beamCx, y: beamCy, r: 22 },
+            ];
+
+            if (activeAnchor && dragBody >= 0) {
+              drawForceArrow(
+                ctx,
+                activeAnchor,
+                { x: dragRef.current.px, y: dragRef.current.py },
+                'F_drag',
+                PAPER_TOKENS.crimson,
+              );
+            }
           }
         }
       }
@@ -623,13 +1079,30 @@ export function Flagship12DofStage({
     return () => cancelAnimationFrame(rafId);
   }, [historyRef]);
 
+  const hitTestBody = (px: number, py: number): DragBodyId | -1 => {
+    for (const c of hitCirclesRef.current) {
+      if (c.body === 5) continue;
+      if (Math.hypot(px - c.x, py - c.y) <= c.r) return c.body;
+    }
+    const b = beamBoxRef.current;
+    const dx = px - b.cx;
+    const dy = py - b.cy;
+    const lx = dx * Math.cos(b.beta) + dy * Math.sin(b.beta);
+    const ly = -dx * Math.sin(b.beta) + dy * Math.cos(b.beta);
+    if (Math.abs(lx) <= b.halfSpan && Math.abs(ly) <= 18) {
+      return 5;
+    }
+    return -1;
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
-    if (Math.hypot(px - bobScreenRef.current.x, py - bobScreenRef.current.y) <= 28) {
+    const body = hitTestBody(px, py);
+    if (body >= 0) {
       e.currentTarget.setPointerCapture(e.pointerId);
-      dragRef.current = { active: true, px, py };
+      dragRef.current = { body, hoverBody: body, px, py };
       setCursorMode('grabbing');
     }
   };
@@ -638,26 +1111,26 @@ export function Flagship12DofStage({
     const rect = e.currentTarget.getBoundingClientRect();
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
-    if (dragRef.current.active) {
+    if (dragRef.current.body >= 0) {
       dragRef.current.px = px;
       dragRef.current.py = py;
       return;
     }
-    const nearBob =
-      Math.hypot(px - bobScreenRef.current.x, py - bobScreenRef.current.y) <= 24;
-    setCursorMode(nearBob ? 'grab' : 'default');
+    const hover = hitTestBody(px, py);
+    dragRef.current.hoverBody = hover;
+    setCursorMode(hover >= 0 ? 'grab' : 'default');
   };
 
   const handlePointerUp = () => {
-    dragRef.current.active = false;
-    setCursorMode('default');
+    dragRef.current.body = -1;
+    setCursorMode(dragRef.current.hoverBody >= 0 ? 'grab' : 'default');
   };
 
   return (
     <div
       ref={containerRef}
       className={`relative w-full overflow-hidden rounded-lg border border-[#D8D5CC] bg-[#F8F7F2] ${
-        compact ? 'h-full min-h-[240px]' : 'h-[390px] sm:h-[440px]'
+        compact ? 'h-full min-h-0' : 'h-[340px] sm:h-[430px]'
       }`}
     >
       <canvas
@@ -669,15 +1142,15 @@ export function Flagship12DofStage({
         style={{ cursor: cursorMode, touchAction: 'none' }}
         className="block h-full w-full"
       />
-      <div className="pointer-events-none absolute right-3 bottom-2 rounded bg-[#F8F7F2]/90 px-2 py-0.5 font-code text-[10px] text-[#6E6B63]">
-        Drag crimson bob m₈ to perturb the 12-DOF pendulum
+      <div className="pointer-events-none absolute left-3 bottom-2 hidden max-w-[calc(100%-24px)] truncate rounded bg-[#F8F7F2]/90 px-2 py-0.5 font-code text-[10px] text-[#6E6B63] sm:block">
+        Drag bob m₈, disk m₂, blocks m₃–m₅, gear J₆, or beam
       </div>
       {onToggleExpand && (
         <button
           type="button"
           onClick={onToggleExpand}
           title={isExpanded ? 'Restore pane size (Esc)' : 'Expand mechanism pane'}
-          className="absolute top-2.5 right-2.5 cursor-pointer rounded border border-[#D8D5CC] bg-white/90 px-2 py-0.5 text-xs font-medium text-[#1A1A1A] hover:border-[#1A1A1A]"
+          className="absolute top-2 right-2.5 cursor-pointer rounded border border-[#D8D5CC] bg-white/90 px-2 py-0.5 text-xs font-medium text-[#1A1A1A] hover:border-[#1A1A1A]"
         >
           {isExpanded ? '⤡' : '⤢'}
         </button>

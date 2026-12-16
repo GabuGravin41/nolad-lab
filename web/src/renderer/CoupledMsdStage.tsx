@@ -117,10 +117,10 @@ export function CoupledMsdStage({
     if (!el) return;
     const observer = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect;
-      if (!rect) return;
+      if (!rect || rect.width < 10 || rect.height < 10) return;
       sizeRef.current = {
-        width: Math.max(220, Math.floor(rect.width)),
-        height: Math.max(96, Math.floor(rect.height)),
+        width: Math.max(120, Math.floor(rect.width)),
+        height: Math.max(80, Math.floor(rect.height)),
       };
     });
     observer.observe(el);

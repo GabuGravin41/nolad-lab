@@ -165,7 +165,7 @@ export function TheoryPage() {
       </div>
 
       {/* Overview */}
-      <section className="rounded-xl border border-[#D8D5CC] bg-white p-6 space-y-4 shadow-2xs">
+      <section className="min-w-0 overflow-x-clip rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 space-y-4 shadow-2xs">
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-[#EFECE4] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#1A1A1A]">
             Overview
@@ -397,9 +397,11 @@ export function TheoryPage() {
             display
             math={String.raw`\mathcal{F} = \frac{1}{2}c_1\dot{x}_1^2 + \frac{1}{2}c_2(\dot{x}_2 - \dot{x}_1)^2, \qquad \mathcal{L} = T - V`}
           />
-          <p>
-            Applying <KatexMath math="\frac{d}{dt}\!\left(\frac{\partial \mathcal{L}}{\partial \dot{q}_i}\right) - \frac{\partial \mathcal{L}}{\partial q_i} + \frac{\partial \mathcal{F}}{\partial \dot{q}_i} = Q_i" />:
-          </p>
+          <p>Applying the Euler–Lagrange equations with Rayleigh dissipation:</p>
+          <KatexMath
+            display
+            math={String.raw`\frac{d}{dt}\!\left(\frac{\partial \mathcal{L}}{\partial \dot{q}_i}\right) - \frac{\partial \mathcal{L}}{\partial q_i} + \frac{\partial \mathcal{F}}{\partial \dot{q}_i} = Q_i`}
+          />
           <KatexMath
             display
             math={String.raw`\begin{aligned}
@@ -699,7 +701,7 @@ export function TheoryPage() {
       </section>
 
       {/* Live Parameter-Reactive Block Diagram & Signal Flow */}
-      <section className="rounded-xl border border-[#D8D5CC] bg-white p-6 space-y-3 shadow-2xs">
+      <section className="min-w-0 overflow-x-clip rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 space-y-3 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="font-code text-[11px] font-semibold uppercase tracking-wider text-[#3B6E8C]">

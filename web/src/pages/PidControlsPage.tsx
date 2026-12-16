@@ -389,7 +389,7 @@ export function PidControlsPage() {
 
       {/* Plots + Parameter Inspector Grid */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="space-y-5 lg:col-span-8">
+        <div className="min-w-0 space-y-5 lg:col-span-8">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-2">
               {analysis && (
@@ -445,7 +445,7 @@ export function PidControlsPage() {
           )}
         </div>
 
-        <div className="lg:col-span-4">
+        <div className="min-w-0 lg:col-span-4">
           <PidParameterDock showSetpointAndDisturbance={false} showPresets compact />
         </div>
       </div>

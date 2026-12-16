@@ -179,10 +179,10 @@ export function PidMsdStage({
     if (!el) return;
     const ro = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect;
-      if (!rect) return;
+      if (!rect || rect.width < 10 || rect.height < 10) return;
       sizeRef.current = {
-        width: Math.max(240, Math.floor(rect.width)),
-        height: Math.max(180, Math.floor(rect.height)),
+        width: Math.max(120, Math.floor(rect.width)),
+        height: Math.max(80, Math.floor(rect.height)),
       };
     });
     ro.observe(el);
@@ -589,7 +589,7 @@ export function PidMsdStage({
     <div
       ref={containerRef}
       className={`relative w-full overflow-hidden rounded-lg border border-[#D8D5CC] bg-[#F8F7F2] ${
-        compact ? 'h-full min-h-[200px]' : 'h-[320px] sm:h-[360px]'
+        compact ? 'h-full min-h-0' : 'h-[300px] sm:h-[360px]'
       }`}
     >
       <canvas
