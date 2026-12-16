@@ -148,3 +148,12 @@ $$m_2\ddot{x}_2 - c_2\dot{x}_1 + c_2\dot{x}_2 - k_2 x_1 + k_2 x_2 = F_{\text{dra
 4. **DC Motor + Gear Train + Inertial Load** (Planned)
 5. **Rolling Disk with Eccentric Mass & Spring** (Planned)
 6. **Phase 2 Examiner Authoring:** Declarative JSON schema (`nodes`, `bodies`, `springs`, `dampers`, `joints`, `actuators`) compiled offline via Python/SymPy (`sympy.physics.mechanics`) into equations of motion, LaTeX derivations, and WASM/Canvas system descriptors.
+
+---
+
+## 8. Governance, Licensing & Legal Policy
+
+* **Software Source Code:** PolyForm Noncommercial License 1.0.0 (`LICENSE`).
+* **Written Theory, Problems & Schematics:** CC BY-NC-ND 4.0.
+* **Identity & Non-Mirroring:** "Hausdorff Space", "Nolad", and "Nolad Lab" marks are reserved; verbatim public clones/mirrors are prohibited.
+* **In-App Legal Routes:** `/terms` and `/privacy` (zero tracking, zero accounts, local URL/UI preferences only).

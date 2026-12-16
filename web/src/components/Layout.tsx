@@ -1,6 +1,10 @@
 import { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
+  usePidParamsQueryString,
+  usePidUrlParamSync,
+} from '../store/usePidStore';
+import {
   useParamsQueryString,
   useUrlParamSync,
 } from '../store/useSystemStore';
@@ -24,20 +28,24 @@ interface LayoutProps {
 }
 
 export function Layout({ children }: LayoutProps) {
-  useUrlParamSync();
   const location = useLocation();
-  const queryString = useParamsQueryString();
-
   const sysMatch = location.pathname.match(/^\/systems\/([^/]+)\/(lab|controls|theory|problems)/);
   const activeSystemId = sysMatch?.[1] ?? 'coupled-msd';
   const activeTab = sysMatch?.[2] ?? null;
   const isLabWorkbench = activeTab === 'lab';
 
+  useUrlParamSync(activeSystemId === 'coupled-msd' && activeTab !== null);
+  usePidUrlParamSync(activeSystemId === 'pid-msd' && activeTab !== null);
+
+  const coupledQs = useParamsQueryString();
+  const pidQs = usePidParamsQueryString();
+  const activeQueryString = activeSystemId === 'pid-msd' ? pidQs : coupledQs;
+
   const subTabs = [
-    { id: 'lab', label: 'Lab', to: `/systems/${activeSystemId}/lab?${queryString}` },
-    { id: 'controls', label: 'Controls', to: `/systems/${activeSystemId}/controls?${queryString}` },
-    { id: 'theory', label: 'Theory', to: `/systems/${activeSystemId}/theory?${queryString}` },
-    { id: 'problems', label: 'Problems', to: `/systems/${activeSystemId}/problems?${queryString}` },
+    { id: 'lab', label: 'Lab', to: `/systems/${activeSystemId}/lab?${activeQueryString}` },
+    { id: 'controls', label: 'Controls', to: `/systems/${activeSystemId}/controls?${activeQueryString}` },
+    { id: 'theory', label: 'Theory', to: `/systems/${activeSystemId}/theory?${activeQueryString}` },
+    { id: 'problems', label: 'Problems', to: `/systems/${activeSystemId}/problems?${activeQueryString}` },
   ];
 
   return (
@@ -149,16 +157,16 @@ export function Layout({ children }: LayoutProps) {
               <Link to="/systems" className="hover:text-[#1A1A1A]">
                 Catalog
               </Link>
-              <Link to={`/systems/coupled-msd/lab?${queryString}`} className="hover:text-[#1A1A1A]">
-                Interactive Lab
+              <Link to={`/systems/coupled-msd/lab?${coupledQs}`} className="hover:text-[#1A1A1A]">
+                System 01 · Coupled MSD
               </Link>
-              <Link to={`/systems/coupled-msd/controls?${queryString}`} className="hover:text-[#1A1A1A]">
-                Controls &amp; Bode
+              <Link to={`/systems/pid-msd/lab?${pidQs}`} className="hover:text-[#1A1A1A]">
+                System 02 · PID + Root Locus
               </Link>
-              <Link to={`/systems/coupled-msd/theory?${queryString}`} className="hover:text-[#1A1A1A]">
-                Theory &amp; Lagrangian
+              <Link to={`/systems/${activeSystemId}/controls?${activeQueryString}`} className="hover:text-[#1A1A1A]">
+                Controls Suite
               </Link>
-              <Link to={`/systems/coupled-msd/problems?${queryString}`} className="hover:text-[#1A1A1A]">
+              <Link to={`/systems/${activeSystemId}/problems?${activeQueryString}`} className="hover:text-[#1A1A1A]">
                 Problems
               </Link>
               <a
@@ -172,9 +180,17 @@ export function Layout({ children }: LayoutProps) {
             </div>
           </div>
           <div className="space-y-1.5">
-            <p className="font-semibold uppercase tracking-wider text-[#1A1A1A]">Open Source &amp; Licences</p>
+            <p className="font-semibold uppercase tracking-wider text-[#1A1A1A]">Licences &amp; Governance</p>
             <p className="leading-relaxed">
-              Derivations &amp; schematics: CC BY 4.0. Simulation &amp; UI code: MIT.{' '}
+              Source code: PolyForm Noncommercial 1.0.0. Derivations &amp; problems: CC BY-NC-ND 4.0.{' '}
+            </p>
+            <div className="flex flex-wrap gap-x-3 gap-y-1">
+              <Link to="/terms" className="text-[#1A1A1A] underline underline-offset-2">
+                Terms
+              </Link>
+              <Link to="/privacy" className="text-[#1A1A1A] underline underline-offset-2">
+                Privacy
+              </Link>
               <a
                 href="https://github.com/GabuGravin41/nolad-lab"
                 target="_blank"
@@ -183,7 +199,7 @@ export function Layout({ children }: LayoutProps) {
               >
                 GitHub ↗
               </a>
-            </p>
+            </div>
           </div>
         </div>
       </footer>

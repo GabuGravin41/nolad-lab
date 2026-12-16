@@ -1,16 +1,9 @@
 import { Link } from 'react-router-dom';
 import { CoupledMsdPreviewSvg, PlannedPreviewSvg } from '../renderer/SystemPreviewSvg';
+import { usePidParamsQueryString } from '../store/usePidStore';
 import { useParamsQueryString } from '../store/useSystemStore';
 
 const ROADMAP_SYSTEMS = [
-  {
-    id: 'pid-msd',
-    num: '02',
-    title: '1-DOF Mass-Spring-Damper + PID',
-    tags: ['Closed-Loop', 'Damping Ratio ζ', 'PID Tuning'],
-    kind: 'pid' as const,
-    summary: 'Proportional-integral-derivative feedback, steady-state error, and integrator windup.',
-  },
   {
     id: 'inverted-pendulum',
     num: '03',
@@ -39,6 +32,7 @@ const ROADMAP_SYSTEMS = [
 
 export function CatalogPage() {
   const qs = useParamsQueryString();
+  const pidQs = usePidParamsQueryString();
 
   return (
     <div className="space-y-10">
@@ -65,16 +59,22 @@ export function CatalogPage() {
               Open System 01 Lab →
             </Link>
             <Link
-              to={`/systems/coupled-msd/controls?${qs}`}
-              className="rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-4 py-2 text-sm font-medium text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
+              to={`/systems/pid-msd/lab?${pidQs}`}
+              className="rounded-md border border-[#1A1A1A] bg-white px-4 py-2 text-sm font-medium text-[#1A1A1A] hover:bg-[#EFECE4] transition-colors"
             >
-              Bode &amp; Nyquist Suite
+              Open System 02 PID →
             </Link>
             <Link
-              to={`/systems/coupled-msd/theory?${qs}`}
+              to={`/systems/pid-msd/controls?${pidQs}`}
               className="rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-4 py-2 text-sm font-medium text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
             >
-              Theory &amp; Problems
+              Root Locus &amp; Bode
+            </Link>
+            <Link
+              to={`/systems/coupled-msd/problems?${qs}`}
+              className="rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-4 py-2 text-sm font-medium text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
+            >
+              Worked Problems
             </Link>
           </div>
         </div>
@@ -86,7 +86,7 @@ export function CatalogPage() {
           <h2 className="font-exam text-xl font-semibold text-[#1A1A1A]">
             Canonical Systems
           </h2>
-          <span className="text-xs text-[#6E6B63]">1 implemented · 4 planned</span>
+          <span className="text-xs text-[#6E6B63]">2 implemented · 3 planned</span>
         </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -140,6 +140,63 @@ export function CatalogPage() {
               </Link>
               <Link
                 to={`/systems/coupled-msd/problems?${qs}`}
+                className="rounded border border-[#D8D5CC] bg-[#F8F7F2] py-1.5 text-[#1A1A1A] hover:border-[#1A1A1A]"
+              >
+                Problems
+              </Link>
+            </div>
+          </article>
+
+          {/* System 02 Live Card */}
+          <article className="flex flex-col justify-between rounded-xl border-2 border-[#1A1A1A] bg-white p-5 shadow-xs">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="font-code text-xs font-semibold text-[#6E6B63]">SYSTEM 02</span>
+                <span className="rounded-full bg-[#E2ECE5] px-2.5 py-0.5 text-[11px] font-semibold text-[#4A7C59]">
+                  LIVE · WASM
+                </span>
+              </div>
+              <PlannedPreviewSvg kind="pid" />
+              <h3 className="font-exam text-lg font-semibold text-[#1A1A1A]">
+                1-DOF Mass-Spring-Damper + PID
+              </h3>
+              <p className="text-xs leading-relaxed text-[#6E6B63]">
+                Closed-loop PID tracking with draggable setpoint, actuator saturation and
+                anti-windup, Evans Root Locus, Routh–Hurwitz margin, and design-target checker.
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {['Closed-Loop PID', 'Root Locus', 'Routh–Hurwitz', 'Anti-Windup'].map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded border border-[#D8D5CC] bg-[#F8F7F2] px-2 py-0.5 text-[11px] text-[#6E6B63]"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-5 grid grid-cols-4 gap-1.5 border-t border-[#EFECE4] pt-3 text-center text-xs font-medium">
+              <Link
+                to={`/systems/pid-msd/lab?${pidQs}`}
+                className="rounded bg-[#1A1A1A] py-1.5 text-white hover:bg-[#333]"
+              >
+                Lab
+              </Link>
+              <Link
+                to={`/systems/pid-msd/controls?${pidQs}`}
+                className="rounded border border-[#D8D5CC] bg-[#F8F7F2] py-1.5 text-[#1A1A1A] hover:border-[#1A1A1A]"
+              >
+                Controls
+              </Link>
+              <Link
+                to={`/systems/pid-msd/theory?${pidQs}`}
+                className="rounded border border-[#D8D5CC] bg-[#F8F7F2] py-1.5 text-[#1A1A1A] hover:border-[#1A1A1A]"
+              >
+                Theory
+              </Link>
+              <Link
+                to={`/systems/pid-msd/problems?${pidQs}`}
                 className="rounded border border-[#D8D5CC] bg-[#F8F7F2] py-1.5 text-[#1A1A1A] hover:border-[#1A1A1A]"
               >
                 Problems

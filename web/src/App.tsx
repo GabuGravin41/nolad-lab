@@ -1,10 +1,16 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { CatalogPage } from './pages/CatalogPage';
-import { LabPage } from './pages/LabPage';
 import { ControlsPage } from './pages/ControlsPage';
-import { TheoryPage } from './pages/TheoryPage';
+import { LabPage } from './pages/LabPage';
+import { PidControlsPage } from './pages/PidControlsPage';
+import { PidLabPage } from './pages/PidLabPage';
+import { PidProblemsPage } from './pages/PidProblemsPage';
+import { PidTheoryPage } from './pages/PidTheoryPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { ProblemsPage } from './pages/ProblemsPage';
+import { TermsPage } from './pages/TermsPage';
+import { TheoryPage } from './pages/TheoryPage';
 
 export function App() {
   return (
@@ -13,10 +19,23 @@ export function App() {
         <Routes>
           <Route path="/" element={<CatalogPage />} />
           <Route path="/systems" element={<CatalogPage />} />
+
+          {/* System 01: 2-DOF Coupled MSD */}
           <Route path="/systems/coupled-msd/lab" element={<LabPage />} />
           <Route path="/systems/coupled-msd/controls" element={<ControlsPage />} />
           <Route path="/systems/coupled-msd/theory" element={<TheoryPage />} />
           <Route path="/systems/coupled-msd/problems" element={<ProblemsPage />} />
+
+          {/* System 02: 1-DOF MSD + PID + Root Locus */}
+          <Route path="/systems/pid-msd/lab" element={<PidLabPage />} />
+          <Route path="/systems/pid-msd/controls" element={<PidControlsPage />} />
+          <Route path="/systems/pid-msd/theory" element={<PidTheoryPage />} />
+          <Route path="/systems/pid-msd/problems" element={<PidProblemsPage />} />
+
+          {/* Legal & Governance */}
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+
           <Route path="*" element={<Navigate to="/systems" replace />} />
         </Routes>
       </Layout>

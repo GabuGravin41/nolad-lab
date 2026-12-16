@@ -311,15 +311,17 @@ export function useParamsQueryString(): string {
 }
 
 /**
- * Keeps URL query string synced via replaceState whenever parameters change.
+ * Keeps URL query string synced via replaceState whenever parameters change
+ * while a Coupled-MSD route is active.
  */
-export function useUrlParamSync() {
+export function useUrlParamSync(active: boolean = true) {
   const qs = useParamsQueryString();
 
   useEffect(() => {
+    if (!active) return;
     const nextUrl = `${window.location.pathname}?${qs}`;
     if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
       window.history.replaceState(null, '', nextUrl);
     }
-  }, [qs]);
+  }, [active, qs]);
 }

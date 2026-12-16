@@ -8,7 +8,119 @@ import {
 import { KatexMath } from '../components/KatexMath';
 import { useSystemStore } from '../store/useSystemStore';
 
-type LevelFilter = 'all' | 'level1' | 'level2' | 'level3' | 'level4';
+type Difficulty = 'easy' | 'moderate' | 'difficult';
+type DiffFilter = 'all' | Difficulty;
+type Track = 'Exam Prep' | 'Control Design' | 'Research';
+
+const DIFF_META: Record<
+  Difficulty,
+  { label: string; badgeClass: string; borderAccent?: string }
+> = {
+  easy: {
+    label: 'Easy',
+    badgeClass: 'bg-[#E2ECE5] text-[#4A7C59]',
+  },
+  moderate: {
+    label: 'Moderate',
+    badgeClass: 'bg-[#DFECF2] text-[#3B6E8C]',
+  },
+  difficult: {
+    label: 'Difficult',
+    badgeClass: 'bg-[#F4DFDD] text-[#B83A3A]',
+    borderAccent: 'border-[#B83A3A]/35',
+  },
+};
+
+interface P3Drill {
+  seed: number;
+  m1: number;
+  m2: number;
+  k1: number;
+  k2: number;
+  c1: number;
+  c2: number;
+  u0: number;
+}
+
+const P3_CANON: P3Drill = {
+  seed: 0,
+  m1: 1.5,
+  m2: 1.0,
+  k1: 10.0,
+  k2: 8.0,
+  c1: 0.35,
+  c2: 0.2,
+  u0: 5.0,
+};
+
+function nextP3Drill(prevSeed: number): P3Drill {
+  const k1Choices = [4, 5, 8, 10, 12, 16, 20];
+  const k2Choices = [3, 4, 6, 8, 12];
+  const uChoices = [2, 4, 5, 6, 8, 10];
+  const m1Choices = [1.0, 1.5, 2.0, 2.5];
+  const m2Choices = [0.5, 1.0, 1.5];
+  const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
+  const k1 = pick(k1Choices);
+  const k2 = pick(k2Choices);
+  const u0 = pick(uChoices);
+  return {
+    seed: prevSeed + 1,
+    m1: pick(m1Choices),
+    m2: pick(m2Choices),
+    k1,
+    k2,
+    c1: 0.35,
+    c2: 0.2,
+    u0,
+  };
+}
+
+interface P4Drill {
+  seed: number;
+  m1: number;
+  m2: number;
+  omegaZ: number;
+  k1: number;
+  k2: number;
+  u0: number;
+  w1: number;
+  w2: number;
+}
+
+function solveP4Modes(m1: number, m2: number, k1: number, k2: number): [number, number] {
+  const b = (k1 + k2) / m1 + k2 / m2;
+  const c = (k1 * k2) / (m1 * m2);
+  const disc = Math.sqrt(Math.max(0, b * b - 4 * c));
+  const w1 = Math.sqrt(Math.max(0, (b - disc) / 2));
+  const w2 = Math.sqrt(Math.max(0, (b + disc) / 2));
+  return [w1, w2];
+}
+
+const P4_CANON: P4Drill = (() => {
+  const m1 = 2.0;
+  const m2 = 0.5;
+  const omegaZ = 3.0;
+  const k1 = 18.0;
+  const k2 = 4.5;
+  const [w1, w2] = solveP4Modes(m1, m2, k1, k2);
+  return { seed: 0, m1, m2, omegaZ, k1, k2, u0: 3.0, w1, w2 };
+})();
+
+function nextP4Drill(prevSeed: number): P4Drill {
+  const m1Choices = [1.0, 2.0, 2.5, 4.0];
+  const m2Choices = [0.25, 0.4, 0.5, 1.0];
+  const wzChoices = [2.0, 3.0, 4.0];
+  const uChoices = [2.0, 3.0, 4.0];
+  const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
+  const m1 = pick(m1Choices);
+  const m2 = pick(m2Choices);
+  const omegaZ = pick(wzChoices);
+  const k1 = Number((m1 * omegaZ * omegaZ).toFixed(3));
+  const k2 = Number((m2 * omegaZ * omegaZ).toFixed(3));
+  const u0 = pick(uChoices);
+  const [w1, w2] = solveP4Modes(m1, m2, k1, k2);
+  return { seed: prevSeed + 1, m1, m2, omegaZ, k1, k2, u0, w1, w2 };
+}
 
 interface NumericCheckProps {
   prompt: string;
@@ -52,7 +164,7 @@ function NumericCheck({
       className="flex flex-wrap items-center gap-2 rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-3 py-2 text-xs"
     >
       <span className="font-ui font-medium text-[#1A1A1A]">{prompt}</span>
-      <div className="flex items-center gap-1.5 ml-auto">
+      <div className="ml-auto flex items-center gap-1.5">
         <input
           type="text"
           inputMode="decimal"
@@ -67,7 +179,7 @@ function NumericCheck({
         <span className="font-code text-[#6E6B63]">{unit}</span>
         <button
           type="submit"
-          className="rounded bg-[#1A1A1A] px-2.5 py-1 font-ui text-[11px] font-medium text-white hover:bg-[#333] cursor-pointer"
+          className="cursor-pointer rounded bg-[#1A1A1A] px-2.5 py-1 font-ui text-[11px] font-medium text-white hover:bg-[#333]"
         >
           Check
         </button>
@@ -85,11 +197,51 @@ function NumericCheck({
   );
 }
 
+function ProblemBadgeRow({
+  number,
+  difficulty,
+  track,
+  topics,
+}: {
+  number: string;
+  difficulty: Difficulty;
+  track: Track;
+  topics: string[];
+}) {
+  const diff = DIFF_META[difficulty];
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-code text-xs font-semibold text-[#6E6B63]">
+          PROBLEM {number}
+        </span>
+        <span
+          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${diff.badgeClass}`}
+        >
+          {diff.label}
+        </span>
+        <span className="rounded border border-[#D8D5CC] bg-[#F8F7F2] px-2 py-0.5 text-[11px] font-medium text-[#1A1A1A]">
+          {track}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6E6B63]">
+        {topics.map((topic) => (
+          <span key={topic} className="rounded border border-[#D8D5CC] px-2 py-0.5">
+            {topic}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function ProblemsPage() {
-  const [filter, setFilter] = useState<LevelFilter>('all');
+  const [filter, setFilter] = useState<DiffFilter>('all');
+  const [p3, setP3] = useState<P3Drill>(P3_CANON);
+  const [p4, setP4] = useState<P4Drill>(P4_CANON);
   const applyPreset = useSystemStore((s) => s.applyPreset);
 
-  const show = (lvl: Exclude<LevelFilter, 'all'>) => filter === 'all' || filter === lvl;
+  const show = (diff: Difficulty) => filter === 'all' || filter === diff;
 
   const loadScenario = (
     id: string,
@@ -105,6 +257,15 @@ export function ProblemsPage() {
     });
   };
 
+  const p3Xss = Number((p3.u0 / p3.k1).toFixed(4));
+  const p8_a4 = 1.5;
+  const p8_a3 = 0.975;
+  const p8_a2 = 27.0875;
+  const p8_a1 = 5.1;
+  const p8_a0 = 72.0;
+  const p8_b1 = (p8_a3 * p8_a2 - p8_a4 * p8_a1) / p8_a3;
+  const p8_c1 = (p8_b1 * p8_a1 - p8_a3 * p8_a0) / p8_b1;
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <DeepPlaceKeeper />
@@ -119,8 +280,9 @@ export function ProblemsPage() {
             Worked problems in mechanics and control
           </h1>
           <p className="mt-1 text-sm text-[#6E6B63]">
-            Six exercises ordered from modal basics to absorber damping optimization, with numeric
-            self-checks and direct links to the live parameter states.
+            Ten graded exercises ordered across Easy, Moderate, and Difficult tiers covering
+            undergraduate exam analysis, tuned-absorber design, Routh–Hurwitz arrays, Kalman
+            controllability, and non-proportional modal damping.
           </p>
         </div>
 
@@ -133,18 +295,17 @@ export function ProblemsPage() {
       <div className="flex flex-wrap items-center gap-1.5">
         {(
           [
-            { id: 'all', label: 'All (6)' },
-            { id: 'level1', label: 'Level 1 · Modal basics' },
-            { id: 'level2', label: 'Level 2 · Exam core' },
-            { id: 'level3', label: 'Level 3 · Control design' },
-            { id: 'level4', label: 'Level 4 · Optimization' },
+            { id: 'all', label: 'All (10)' },
+            { id: 'easy', label: 'Easy (3)' },
+            { id: 'moderate', label: 'Moderate (4)' },
+            { id: 'difficult', label: 'Difficult (3)' },
           ] as const
         ).map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => setFilter(item.id)}
-            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+            className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
               filter === item.id
                 ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white'
                 : 'border-[#D8D5CC] bg-white text-[#6E6B63] hover:border-[#1A1A1A] hover:text-[#1A1A1A]'
@@ -156,23 +317,17 @@ export function ProblemsPage() {
       </div>
 
       <div className="space-y-6">
-        {/* Problem 1 */}
-        {show('level1') && (
-          <article className="rounded-xl border border-[#D8D5CC] bg-white p-6 space-y-4 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
-              <div className="flex items-center gap-2.5">
-                <span className="font-code text-xs font-semibold text-[#6E6B63]">PROBLEM 01</span>
-                <span className="rounded-full bg-[#EFECE4] px-2.5 py-0.5 text-[11px] font-semibold text-[#1A1A1A]">
-                  Level 1 · Modal basics
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6E6B63]">
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Beating</span>
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Modal superposition</span>
-              </div>
-            </div>
+        {/* Problem 1 — Easy */}
+        {show('easy') && (
+          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+            <ProblemBadgeRow
+              number="01"
+              difficulty="easy"
+              track="Exam Prep"
+              topics={['Beating', 'Modal superposition']}
+            />
 
-            <div className="font-exam text-[1.02rem] leading-relaxed space-y-2">
+            <div className="font-exam space-y-2 text-[1.02rem] leading-relaxed">
               <p>
                 A system has parameters <KatexMath math="m_1 = 5.0\text{ kg}" />,{' '}
                 <KatexMath math="m_2 = 0.2\text{ kg}" />,{' '}
@@ -255,23 +410,17 @@ export function ProblemsPage() {
           </article>
         )}
 
-        {/* Problem 2 */}
-        {show('level2') && (
-          <article className="rounded-xl border border-[#D8D5CC] bg-white p-6 space-y-4 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
-              <div className="flex items-center gap-2.5">
-                <span className="font-code text-xs font-semibold text-[#6E6B63]">PROBLEM 02</span>
-                <span className="rounded-full bg-[#DFECF2] px-2.5 py-0.5 text-[11px] font-semibold text-[#3B6E8C]">
-                  Level 2 · Exam core
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6E6B63]">
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Eigenproblem</span>
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Mode shapes</span>
-              </div>
-            </div>
+        {/* Problem 2 — Moderate */}
+        {show('moderate') && (
+          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+            <ProblemBadgeRow
+              number="02"
+              difficulty="moderate"
+              track="Exam Prep"
+              topics={['Eigenproblem', 'Mode shapes']}
+            />
 
-            <div className="font-exam text-[1.02rem] leading-relaxed space-y-2">
+            <div className="font-exam space-y-2 text-[1.02rem] leading-relaxed">
               <p>
                 Given the undamped unit-parameter system <KatexMath math="m_1 = m_2 = 1\text{ kg}" />,{' '}
                 <KatexMath math="k_1 = k_2 = 1\text{ N/m}" />, and <KatexMath math="c_1 = c_2 = 0" />,
@@ -350,51 +499,55 @@ export function ProblemsPage() {
           </article>
         )}
 
-        {/* Problem 3 */}
-        {show('level2') && (
-          <article className="rounded-xl border border-[#D8D5CC] bg-white p-6 space-y-4 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
-              <div className="flex items-center gap-2.5">
-                <span className="font-code text-xs font-semibold text-[#6E6B63]">PROBLEM 03</span>
-                <span className="rounded-full bg-[#DFECF2] px-2.5 py-0.5 text-[11px] font-semibold text-[#3B6E8C]">
-                  Level 2 · Exam core
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6E6B63]">
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">DC gain</span>
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Final value theorem</span>
-              </div>
-            </div>
+        {/* Problem 3 — Easy (with randomized drill generator) */}
+        {show('easy') && (
+          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+            <ProblemBadgeRow
+              number="03"
+              difficulty="easy"
+              track="Exam Prep"
+              topics={['DC gain', 'Final value theorem', 'Parameter drill']}
+            />
 
-            <div className="font-exam text-[1.02rem] leading-relaxed space-y-2">
+            <div className="font-exam space-y-2 text-[1.02rem] leading-relaxed">
               <p>
-                The system with <KatexMath math="m_1=1.5, m_2=1.0, k_1=10\text{ N/m}, k_2=8\text{ N/m}, c_1=0.35, c_2=0.2" />{' '}
-                starts from rest and is subjected to a step force <KatexMath math="u(t) = 5\text{ N}" />{' '}
-                on <KatexMath math="m_1" />. Find the steady-state displacements{' '}
-                <KatexMath math="x_{1,\text{ss}}" /> and <KatexMath math="x_{2,\text{ss}}" />, and
-                explain why the result is independent of <KatexMath math="k_2" />.
+                The system with{' '}
+                <KatexMath
+                  math={`m_1=${p3.m1},\\ m_2=${p3.m2},\\ k_1=${p3.k1}\\text{ N/m},\\ k_2=${p3.k2}\\text{ N/m},\\ c_1=${p3.c1},\\ c_2=${p3.c2}`}
+                />{' '}
+                starts from rest and is subjected to a step force{' '}
+                <KatexMath math={`u(t) = ${p3.u0}\\text{ N}`} /> on <KatexMath math="m_1" />. Find
+                the steady-state displacements <KatexMath math="x_{1,\text{ss}}" /> and{' '}
+                <KatexMath math="x_{2,\text{ss}}" />, and explain why the result is independent of{' '}
+                <KatexMath math="k_2" />.
               </p>
             </div>
 
             <div className="space-y-2">
-              <NumericCheck prompt="Steady-state displacement x₂,ss:" unit="m" expected={0.5} tolAbs={0.01} />
+              <NumericCheck
+                key={`p3-${p3.seed}`}
+                prompt="Steady-state displacement x₂,ss:"
+                unit="m"
+                expected={p3Xss}
+                tolAbs={0.01}
+              />
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Link
-                to="/systems/coupled-msd/lab?m1=1.5&m2=1&k1=10&k2=8&c1=0.35&c2=0.2&drive=step&amp=5"
+                to={`/systems/coupled-msd/lab?m1=${p3.m1}&m2=${p3.m2}&k1=${p3.k1}&k2=${p3.k2}&c1=${p3.c1}&c2=${p3.c2}&drive=step&amp=${p3.u0}`}
                 onClick={() =>
                   loadScenario(
                     'p3-step',
                     {
-                      m1: 1.5,
-                      m2: 1.0,
-                      k1: 10.0,
-                      k2: 8.0,
-                      c1: 0.35,
-                      c2: 0.2,
+                      m1: p3.m1,
+                      m2: p3.m2,
+                      k1: p3.k1,
+                      k2: p3.k2,
+                      c1: p3.c1,
+                      c2: p3.c2,
                       forcingMode: 'step',
-                      forcingAmp: 5.0,
+                      forcingAmp: p3.u0,
                     },
                     [0, 0, 0, 0],
                   )
@@ -404,28 +557,48 @@ export function ProblemsPage() {
                 Open in Lab →
               </Link>
               <Link
-                to="/systems/coupled-msd/controls?m1=1.5&m2=1&k1=10&k2=8&c1=0.35&c2=0.2&gain=5"
+                to={`/systems/coupled-msd/controls?m1=${p3.m1}&m2=${p3.m2}&k1=${p3.k1}&k2=${p3.k2}&c1=${p3.c1}&c2=${p3.c2}&gain=${p3.u0}`}
                 onClick={() =>
                   loadScenario('p3-step', {
-                    m1: 1.5,
-                    m2: 1.0,
-                    k1: 10.0,
-                    k2: 8.0,
-                    c1: 0.35,
-                    c2: 0.2,
-                    loopGain: 5.0,
+                    m1: p3.m1,
+                    m2: p3.m2,
+                    k1: p3.k1,
+                    k2: p3.k2,
+                    c1: p3.c1,
+                    c2: p3.c2,
+                    loopGain: p3.u0,
                   })
                 }
                 className="rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-3 py-1.5 text-xs font-medium text-[#1A1A1A] hover:border-[#1A1A1A]"
               >
-                Open in Controls (K=5) →
+                Open in Controls (K={p3.u0}) →
               </Link>
+
+              <div className="ml-auto flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setP3((prev) => nextP3Drill(prev.seed))}
+                  className="cursor-pointer rounded-md border border-[#D8D5CC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3B6E8C] hover:border-[#3B6E8C]"
+                >
+                  New Random Values
+                </button>
+                {p3.seed > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setP3(P3_CANON)}
+                    className="cursor-pointer rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-2 py-1.5 text-xs text-[#6E6B63] hover:text-[#1A1A1A]"
+                  >
+                    Canon
+                  </button>
+                )}
+              </div>
             </div>
 
             <DeepSection badge="Hint" title="Static equilibrium and Final Value Theorem" variant="hint">
               <p className="text-sm">
                 At steady state, <KatexMath math="\dot{x}_i = \ddot{x}_i = 0" />, or by the Final
-                Value Theorem <KatexMath math="x_{i,\text{ss}} = \lim_{s\to 0} s\, G_i(s)\,\frac{5}{s} = 5\, G_i(0)" />.
+                Value Theorem{' '}
+                <KatexMath math={`x_{i,\\text{ss}} = \\lim_{s\\to 0} s\\, G_i(s)\\,\\frac{${p3.u0}}{s} = ${p3.u0}\\, G_i(0)`} />.
               </p>
             </DeepSection>
 
@@ -436,7 +609,7 @@ export function ProblemsPage() {
               </p>
               <KatexMath
                 display
-                math={String.raw`x_{1,\text{ss}} = 5\,G_1(0) = \frac{5}{k_1} = 0.50\text{ m}, \qquad x_{2,\text{ss}} = 5\,G_2(0) = \frac{5}{k_1} = 0.50\text{ m}`}
+                math={String.raw`x_{1,\text{ss}} = ${p3.u0}\,G_1(0) = \frac{${p3.u0}}{${p3.k1}} = ${p3Xss.toFixed(3)}\text{ m}, \qquad x_{2,\text{ss}} = ${p3.u0}\,G_2(0) = \frac{${p3.u0}}{${p3.k1}} = ${p3Xss.toFixed(3)}\text{ m}`}
               />
               <p className="text-sm">
                 At equilibrium, no external force acts on <KatexMath math="m_2" />, so the coupling
@@ -449,58 +622,66 @@ export function ProblemsPage() {
           </article>
         )}
 
-        {/* Problem 4 */}
-        {show('level3') && (
-          <article className="rounded-xl border border-[#D8D5CC] bg-white p-6 space-y-4 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
-              <div className="flex items-center gap-2.5">
-                <span className="font-code text-xs font-semibold text-[#6E6B63]">PROBLEM 04</span>
-                <span className="rounded-full bg-[#E2ECE5] px-2.5 py-0.5 text-[11px] font-semibold text-[#4A7C59]">
-                  Level 3 · Control design
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6E6B63]">
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Tuned mass damper</span>
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Transmission zeros</span>
-              </div>
-            </div>
+        {/* Problem 4 — Moderate (with randomized drill generator) */}
+        {show('moderate') && (
+          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+            <ProblemBadgeRow
+              number="04"
+              difficulty="moderate"
+              track="Control Design"
+              topics={['Tuned mass damper', 'Transmission zeros', 'Parameter drill']}
+            />
 
-            <div className="font-exam text-[1.02rem] leading-relaxed space-y-2">
+            <div className="font-exam space-y-2 text-[1.02rem] leading-relaxed">
               <p>
-                A primary mass (<KatexMath math="m_1 = 2.0\text{ kg}, k_1 = 18.0\text{ N/m}, c_1 = 0.10" />)
-                is excited at its uncoupled resonance by{' '}
-                <KatexMath math="u(t) = 3\sin(3.0\, t)\text{ N}" /> (<KatexMath math="\sqrt{k_1/m_1} = 3.0\text{ rad/s}" />).
-                An auxiliary absorber mass <KatexMath math="m_2 = 0.5\text{ kg}" /> with{' '}
-                <KatexMath math="c_2 = 0.01" /> is attached.
+                A primary mass (
+                <KatexMath
+                  math={`m_1 = ${p4.m1}\\text{ kg},\\ k_1 = ${p4.k1}\\text{ N/m},\\ c_1 = 0.10`}
+                />
+                ) is excited at its uncoupled resonance by{' '}
+                <KatexMath math={`u(t) = ${p4.u0}\\sin(${p4.omegaZ.toFixed(1)}\\, t)\\text{ N}`} /> (
+                <KatexMath math={`\\sqrt{k_1/m_1} = ${p4.omegaZ.toFixed(1)}\\text{ rad/s}`} />
+                ). An auxiliary absorber mass <KatexMath math={`m_2 = ${p4.m2}\\text{ kg}`} />{' '}
+                with <KatexMath math="c_2 = 0.01" /> is attached.
               </p>
               <p className="text-sm text-[#6E6B63]">
                 Select the stiffness <KatexMath math="k_2" /> to place the anti-resonance zero at{' '}
-                <KatexMath math="\omega_z = 3.0\text{ rad/s}" />, and compute the resulting split
-                natural frequencies <KatexMath math="\omega_1, \omega_2" />.
+                <KatexMath math={`\\omega_z = ${p4.omegaZ.toFixed(1)}\\text{ rad/s}`} />, and compute
+                the resulting split natural frequencies <KatexMath math="\omega_1, \omega_2" />.
               </p>
             </div>
 
             <div className="space-y-2">
-              <NumericCheck prompt="Absorber stiffness k₂:" unit="N/m" expected={4.5} />
-              <NumericCheck prompt="Upper split frequency ω₂:" unit="rad/s" expected={3.842} />
+              <NumericCheck
+                key={`p4-k2-${p4.seed}`}
+                prompt="Absorber stiffness k₂:"
+                unit="N/m"
+                expected={p4.k2}
+              />
+              <NumericCheck
+                key={`p4-w2-${p4.seed}`}
+                prompt="Upper split frequency ω₂:"
+                unit="rad/s"
+                expected={Number(p4.w2.toFixed(3))}
+              />
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Link
-                to="/systems/coupled-msd/lab?m1=2&m2=0.5&k1=18&k2=4.5&c1=0.1&c2=0.01&drive=sine&amp=3&w=3"
+                to={`/systems/coupled-msd/lab?m1=${p4.m1}&m2=${p4.m2}&k1=${p4.k1}&k2=${p4.k2}&c1=0.1&c2=0.01&drive=sine&amp=${p4.u0}&w=${p4.omegaZ}`}
                 onClick={() =>
                   loadScenario(
                     'p4-tmd',
                     {
-                      m1: 2.0,
-                      m2: 0.5,
-                      k1: 18.0,
-                      k2: 4.5,
+                      m1: p4.m1,
+                      m2: p4.m2,
+                      k1: p4.k1,
+                      k2: p4.k2,
                       c1: 0.1,
                       c2: 0.01,
                       forcingMode: 'sine',
-                      forcingAmp: 3.0,
-                      forcingFreq: 3.0,
+                      forcingAmp: p4.u0,
+                      forcingFreq: p4.omegaZ,
                       outputIdx: 0,
                     },
                     [0, 0, 0, 0],
@@ -511,13 +692,13 @@ export function ProblemsPage() {
                 Open in Lab →
               </Link>
               <Link
-                to="/systems/coupled-msd/controls?m1=2&m2=0.5&k1=18&k2=4.5&c1=0.1&c2=0.01&out=0"
+                to={`/systems/coupled-msd/controls?m1=${p4.m1}&m2=${p4.m2}&k1=${p4.k1}&k2=${p4.k2}&c1=0.1&c2=0.01&out=0`}
                 onClick={() =>
                   loadScenario('p4-tmd', {
-                    m1: 2.0,
-                    m2: 0.5,
-                    k1: 18.0,
-                    k2: 4.5,
+                    m1: p4.m1,
+                    m2: p4.m2,
+                    k1: p4.k1,
+                    k2: p4.k2,
                     c1: 0.1,
                     c2: 0.01,
                     outputIdx: 0,
@@ -527,59 +708,75 @@ export function ProblemsPage() {
               >
                 Open in Controls →
               </Link>
+
+              <div className="ml-auto flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setP4((prev) => nextP4Drill(prev.seed))}
+                  className="cursor-pointer rounded-md border border-[#D8D5CC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3B6E8C] hover:border-[#3B6E8C]"
+                >
+                  New Random Values
+                </button>
+                {p4.seed > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setP4(P4_CANON)}
+                    className="cursor-pointer rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-2 py-1.5 text-xs text-[#6E6B63] hover:text-[#1A1A1A]"
+                  >
+                    Canon
+                  </button>
+                )}
+              </div>
             </div>
 
             <DeepSection badge="Hint" title="Numerator of G₁(jω)" variant="hint">
               <p className="text-sm">
                 For <KatexMath math="G_1(j\omega) \approx 0" />, the undamped numerator{' '}
                 <KatexMath math="k_2 - m_2\omega^2" /> must vanish at{' '}
-                <KatexMath math="\omega = 3.0\text{ rad/s}" />.
+                <KatexMath math={`\\omega = ${p4.omegaZ.toFixed(1)}\\text{ rad/s}`} />.
               </p>
             </DeepSection>
 
             <DeepSection badge="Solution" title="Tuning condition and split resonances" variant="solution">
               <KatexMath
                 display
-                math={String.raw`\omega_z = \sqrt{\frac{k_2}{m_2}} = 3.0 \implies k_2 = m_2 \omega_z^2 = 0.5 \times 9 = 4.5\text{ N/m}`}
+                math={String.raw`\omega_z = \sqrt{\frac{k_2}{m_2}} = ${p4.omegaZ.toFixed(1)} \implies k_2 = m_2 \omega_z^2 = ${p4.m2} \times ${(p4.omegaZ * p4.omegaZ).toFixed(1)} = ${p4.k2}\text{ N/m}`}
               />
               <p className="text-sm">
-                At <KatexMath math="\omega = 3.0\text{ rad/s}" />, steady-state response{' '}
-                <KatexMath math="X_2 \approx -U_0/k_2 = -3/4.5 = -0.667\text{ m}" /> produces{' '}
-                <KatexMath math="k_2 X_2 = -3\text{ N}" /> on <KatexMath math="m_1" />, canceling
-                the harmonic excitation <KatexMath math="U_0 = 3\text{ N}" />. The undamped
-                characteristic polynomial <KatexMath math="\lambda^2 - 20.25\lambda + 81 = 0" />{' '}
-                yields the two split frequencies:
+                At <KatexMath math={`\\omega = ${p4.omegaZ.toFixed(1)}\\text{ rad/s}`} />, steady-state
+                response{' '}
+                <KatexMath
+                  math={`X_2 \\approx -U_0/k_2 = -${p4.u0}/${p4.k2} = ${(-p4.u0 / p4.k2).toFixed(3)}\\text{ m}`}
+                />{' '}
+                produces <KatexMath math={`k_2 X_2 = -${p4.u0}\\text{ N}`} /> on{' '}
+                <KatexMath math="m_1" />, canceling the harmonic excitation{' '}
+                <KatexMath math={`U_0 = ${p4.u0}\\text{ N}`} />. Solving the undamped
+                characteristic polynomial gives:
               </p>
               <KatexMath
                 display
-                math={String.raw`\omega_1 \approx 2.342\text{ rad/s}, \qquad \omega_2 \approx 3.842\text{ rad/s}`}
+                math={String.raw`\omega_1 \approx ${p4.w1.toFixed(3)}\text{ rad/s}, \qquad \omega_2 \approx ${p4.w2.toFixed(3)}\text{ rad/s}`}
               />
             </DeepSection>
           </article>
         )}
 
-        {/* Problem 5 */}
-        {show('level3') && (
-          <article className="rounded-xl border border-[#D8D5CC] bg-white p-6 space-y-4 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
-              <div className="flex items-center gap-2.5">
-                <span className="font-code text-xs font-semibold text-[#6E6B63]">PROBLEM 05</span>
-                <span className="rounded-full bg-[#E2ECE5] px-2.5 py-0.5 text-[11px] font-semibold text-[#4A7C59]">
-                  Level 3 · Control design
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6E6B63]">
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Nyquist and Routh</span>
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Non-collocated control</span>
-              </div>
-            </div>
+        {/* Problem 5 — Moderate */}
+        {show('moderate') && (
+          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+            <ProblemBadgeRow
+              number="05"
+              difficulty="moderate"
+              track="Control Design"
+              topics={['Nyquist and Routh', 'Non-collocated control']}
+            />
 
-            <div className="font-exam text-[1.02rem] leading-relaxed space-y-2">
+            <div className="font-exam space-y-2 text-[1.02rem] leading-relaxed">
               <p>
                 A proportional unity-feedback loop <KatexMath math="u = K(r - y)" /> is closed
                 around the plant with <KatexMath math="m_1=1.5, m_2=1.0, k_1=10, k_2=8, c_1=0.35, c_2=0.2" />.
               </p>
-              <ol className="list-decimal pl-5 space-y-1 text-sm text-[#6E6B63]">
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-[#6E6B63]">
                 <li>
                   For collocated feedback (<KatexMath math="y = x_1" />), show why{' '}
                   <KatexMath math="\text{GM} = \infty" />.
@@ -664,23 +861,17 @@ export function ProblemsPage() {
           </article>
         )}
 
-        {/* Problem 6 */}
-        {show('level4') && (
-          <article className="rounded-xl border border-[#B83A3A]/35 bg-white p-6 space-y-4 shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
-              <div className="flex items-center gap-2.5">
-                <span className="font-code text-xs font-semibold text-[#B83A3A]">PROBLEM 06</span>
-                <span className="rounded-full bg-[#F4DFDD] px-2.5 py-0.5 text-[11px] font-semibold text-[#B83A3A]">
-                  Level 4 · Optimization
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6E6B63]">
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Den Hartog fixed points</span>
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">H∞ minimization</span>
-              </div>
-            </div>
+        {/* Problem 6 — Difficult */}
+        {show('difficult') && (
+          <article className="space-y-4 rounded-xl border border-[#B83A3A]/35 bg-white p-6 shadow-2xs">
+            <ProblemBadgeRow
+              number="06"
+              difficulty="difficult"
+              track="Control Design"
+              topics={['Den Hartog fixed points', 'H∞ minimization']}
+            />
 
-            <div className="font-exam text-[1.02rem] leading-relaxed space-y-2">
+            <div className="font-exam space-y-2 text-[1.02rem] leading-relaxed">
               <p>
                 Consider the tuned mass damper from Problem 4 (<KatexMath math="m_1=2.0, k_1=18, c_1=0, m_2=0.5, k_2=4.5" />),
                 which has mass ratio <KatexMath math="\mu = m_2/m_1 = 0.25" /> and absorber frequency{' '}
@@ -760,6 +951,406 @@ export function ProblemsPage() {
                   norm of <KatexMath math="G_1" />.
                 </p>
               </DeepSection>
+            </DeepSection>
+          </article>
+        )}
+
+        {/* Problem 7 — Easy */}
+        {show('easy') && (
+          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+            <ProblemBadgeRow
+              number="07"
+              difficulty="easy"
+              track="Exam Prep"
+              topics={['Damping ratio', 'Step response specs']}
+            />
+
+            <div className="font-exam space-y-2 text-[1.02rem] leading-relaxed">
+              <p>
+                Decouple the secondary mass by setting <KatexMath math="k_2 = 0" /> and{' '}
+                <KatexMath math="c_2 = 0" /> so that <KatexMath math="m_1 = 1.0\text{ kg}" /> and{' '}
+                <KatexMath math="k_1 = 16.0\text{ N/m}" /> form an isolated 1-DOF oscillator
+                governed by <KatexMath math="m_1\ddot{x}_1 + c_1\dot{x}_1 + k_1 x_1 = u(t)" />.
+              </p>
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-[#6E6B63]">
+                <li>
+                  Compute the critical damping coefficient <KatexMath math="c_{\text{crit}}" />{' '}
+                  (<KatexMath math="\zeta = 1" />).
+                </li>
+                <li>
+                  With <KatexMath math="c_1 = 2.0\text{ N}\cdot\text{s/m}" /> and a step input{' '}
+                  <KatexMath math="u(t) = 16\text{ N}" />, calculate the percentage overshoot{' '}
+                  <KatexMath math="M_p" /> and peak time <KatexMath math="t_p" />.
+                </li>
+              </ol>
+            </div>
+
+            <div className="space-y-2">
+              <NumericCheck prompt="Critical damping c_crit:" unit="N·s/m" expected={8.0} tolAbs={0.05} />
+              <NumericCheck prompt="Percent overshoot M_p (at c₁ = 2.0):" unit="%" expected={44.43} tolRel={0.03} />
+              <NumericCheck prompt="Peak time t_p:" unit="s" expected={0.811} />
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/systems/coupled-msd/lab?m1=1&m2=1&k1=16&k2=0&c1=2&c2=0&drive=step&amp=16"
+                onClick={() =>
+                  loadScenario(
+                    'p7-1dof-step',
+                    {
+                      m1: 1.0,
+                      m2: 1.0,
+                      k1: 16.0,
+                      k2: 0.0,
+                      c1: 2.0,
+                      c2: 0.0,
+                      forcingMode: 'step',
+                      forcingAmp: 16.0,
+                    },
+                    [0, 0, 0, 0],
+                  )
+                }
+                className="rounded-md bg-[#1A1A1A] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#333]"
+              >
+                Open Step in Lab →
+              </Link>
+            </div>
+
+            <DeepSection badge="Hint" title="Standard second-order relations" variant="hint">
+              <p className="text-sm">
+                <KatexMath math="\omega_n = \sqrt{k_1/m_1}" />,{' '}
+                <KatexMath math="c_{\text{crit}} = 2\sqrt{k_1 m_1}" />,{' '}
+                <KatexMath math="M_p = 100\exp\!\left(\frac{-\pi\zeta}{\sqrt{1-\zeta^2}}\right)" />, and{' '}
+                <KatexMath math="t_p = \frac{\pi}{\omega_n\sqrt{1-\zeta^2}}" />.
+              </p>
+            </DeepSection>
+
+            <DeepSection badge="Solution" title="Damping classification and transient metrics" variant="solution">
+              <KatexMath
+                display
+                math={String.raw`\omega_n = \sqrt{\frac{16}{1}} = 4.0\text{ rad/s}, \qquad c_{\text{crit}} = 2\sqrt{16 \cdot 1} = 8.0\text{ N}\cdot\text{s/m}`}
+              />
+              <KatexMath
+                display
+                math={String.raw`\zeta = \frac{c_1}{c_{\text{crit}}} = \frac{2.0}{8.0} = 0.25, \qquad \omega_d = \omega_n\sqrt{1 - \zeta^2} = 4\sqrt{0.9375} \approx 3.873\text{ rad/s}`}
+              />
+              <KatexMath
+                display
+                math={String.raw`M_p = 100\,\exp\!\left(\frac{-0.25\pi}{\sqrt{0.9375}}\right) \approx 44.43\%, \qquad t_p = \frac{\pi}{3.873} \approx 0.811\text{ s}`}
+              />
+              <p className="text-xs text-[#6E6B63]">
+                Steady-state displacement is <KatexMath math="x_{1,\text{ss}} = 16 / 16 = 1.00\text{ m}" />,
+                reaching a first peak near <KatexMath math="1.444\text{ m}" /> at <KatexMath math="0.81\text{ s}" />{' '}
+                and settling within <KatexMath math="\pm 2\%" /> after <KatexMath math="t_s \approx 4 / (\zeta\omega_n) = 4.0\text{ s}" />.
+              </p>
+            </DeepSection>
+          </article>
+        )}
+
+        {/* Problem 8 — Moderate */}
+        {show('moderate') && (
+          <article className="space-y-4 rounded-xl border border-[#D8D5CC] bg-white p-6 shadow-2xs">
+            <ProblemBadgeRow
+              number="08"
+              difficulty="moderate"
+              track="Exam Prep"
+              topics={['Routh–Hurwitz array', 'Row of zeros']}
+            />
+
+            <div className="font-exam space-y-2 text-[1.02rem] leading-relaxed">
+              <p>
+                Construct the full Routh–Hurwitz stability array for the open-loop 2-DOF plant
+                with <KatexMath math="m_1 = 1.5\text{ kg}, m_2 = 1.0\text{ kg}, k_1 = 12.0\text{ N/m}, k_2 = 6.0\text{ N/m}, c_1 = 0.35\text{ N}\cdot\text{s/m}, c_2 = 0.25\text{ N}\cdot\text{s/m}" />.
+              </p>
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-[#6E6B63]">
+                <li>
+                  Compute the first-column pivots <KatexMath math="b_1" /> (the{' '}
+                  <KatexMath math="s^2" /> row) and <KatexMath math="c_1" /> (the{' '}
+                  <KatexMath math="s^1" /> row) and confirm asymptotic stability.
+                </li>
+                <li>
+                  Identify the Routh singularity when damping is removed (<KatexMath math="c_1 = c_2 = 0" />).
+                </li>
+              </ol>
+            </div>
+
+            <div className="space-y-2">
+              <NumericCheck prompt="Routh entry b₁ (s² row):" unit="" expected={Number(p8_b1.toFixed(3))} />
+              <NumericCheck prompt="Routh entry c₁ (s¹ row):" unit="" expected={Number(p8_c1.toFixed(3))} tolAbs={0.03} />
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/systems/coupled-msd/controls?m1=1.5&m2=1&k1=12&k2=6&c1=0.35&c2=0.25"
+                onClick={() =>
+                  loadScenario('p8-routh', {
+                    m1: 1.5,
+                    m2: 1.0,
+                    k1: 12.0,
+                    k2: 6.0,
+                    c1: 0.35,
+                    c2: 0.25,
+                  })
+                }
+                className="rounded-md bg-[#1A1A1A] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#333]"
+              >
+                Inspect Poles in Controls →
+              </Link>
+            </div>
+
+            <DeepSection badge="Hint" title="Fourth-order coefficients from det(M s² + C s + K)" variant="hint">
+              <p className="text-sm">
+                <KatexMath math="a_4 = m_1 m_2" />,{' '}
+                <KatexMath math="a_3 = m_1 c_2 + m_2(c_1+c_2)" />,{' '}
+                <KatexMath math="a_2 = m_1 k_2 + m_2(k_1+k_2) + c_1 c_2" />,{' '}
+                <KatexMath math="a_1 = c_1 k_2 + c_2 k_1" />, <KatexMath math="a_0 = k_1 k_2" />.
+              </p>
+            </DeepSection>
+
+            <DeepSection badge="Solution" title="Routh table and auxiliary polynomial" variant="solution">
+              <KatexMath
+                display
+                math={String.raw`\Delta(s) = 1.5 s^4 + 0.975 s^3 + 27.0875 s^2 + 5.10 s + 72.0`}
+              />
+              <KatexMath
+                display
+                math={String.raw`b_1 = \frac{a_3 a_2 - a_4 a_1}{a_3} = \frac{(0.975)(27.0875) - (1.5)(5.10)}{0.975} \approx 19.241, \qquad b_2 = a_0 = 72.0`}
+              />
+              <KatexMath
+                display
+                math={String.raw`c_1 = \frac{b_1 a_1 - a_3 b_2}{b_1} = \frac{(19.241)(5.10) - (0.975)(72.0)}{19.241} \approx 1.452`}
+              />
+              <p className="text-sm">
+                The first column is <KatexMath math="[1.5,\ 0.975,\ 19.241,\ 1.452,\ 72.0]^T" />.
+                Zero sign changes indicate all four poles lie in the open left half-plane.
+              </p>
+              <p className="text-sm text-[#6E6B63]">
+                <strong>Undamped special case (<KatexMath math="c_1 = c_2 = 0" />):</strong> Both{' '}
+                <KatexMath math="a_3" /> and <KatexMath math="a_1" /> vanish, creating a premature row
+                of zeros in the <KatexMath math="s^3" /> row. Differentiating the auxiliary
+                polynomial <KatexMath math="A(s) = 1.5 s^4 + 27.0 s^2 + 72.0 = 0" /> yields symmetric
+                imaginary-axis pairs <KatexMath math="s = \pm j 1.804,\ \pm j 3.840" />.
+              </p>
+            </DeepSection>
+          </article>
+        )}
+
+        {/* Problem 9 — Difficult */}
+        {show('difficult') && (
+          <article className="space-y-4 rounded-xl border border-[#B83A3A]/35 bg-white p-6 shadow-2xs">
+            <ProblemBadgeRow
+              number="09"
+              difficulty="difficult"
+              track="Research"
+              topics={['Kalman controllability', 'Structural rank drop']}
+            />
+
+            <div className="font-exam space-y-2 text-[1.02rem] leading-relaxed">
+              <p>
+                Consider the state vector <KatexMath math="\mathbf{x} = [x_1, \dot{x}_1, x_2, \dot{x}_2]^T" />{' '}
+                with single force input <KatexMath math="u(t)" /> applied to <KatexMath math="m_1" />{' '}
+                (<KatexMath math="\mathbf{B} = [0, 1/m_1, 0, 0]^T" />). Set{' '}
+                <KatexMath math="m_1 = m_2 = 1.0\text{ kg}, k_1 = 4.0\text{ N/m}, c_1 = 0.4, c_2 = 0.5\text{ N}\cdot\text{s/m}" />.
+              </p>
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-[#6E6B63]">
+                <li>
+                  For <KatexMath math="k_2 = 3.0\text{ N/m}" />, compute the determinant of the
+                  Kalman controllability matrix{' '}
+                  <KatexMath math="\mathcal{C} = [\mathbf{B},\ \mathbf{A}\mathbf{B},\ \mathbf{A}^2\mathbf{B},\ \mathbf{A}^3\mathbf{B}]" />.
+                </li>
+                <li>
+                  Suppose the coupling spring snaps (<KatexMath math="k_2 = 0" />) while the dashpot{' '}
+                  <KatexMath math="c_2 = 0.5" /> remains connected. Find{' '}
+                  <KatexMath math="\operatorname{rank}(\mathcal{C})" /> and identify the unreachable
+                  invariant.
+                </li>
+              </ol>
+            </div>
+
+            <div className="space-y-2">
+              <NumericCheck prompt="Controllability determinant det(C) (k₂ = 3.0):" unit="" expected={9.0} tolAbs={0.05} />
+              <NumericCheck prompt="Kalman matrix rank when k₂ = 0, c₂ = 0.5:" unit="(rank)" expected={3} tolAbs={0.1} tolRel={0.01} />
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/systems/coupled-msd/lab?m1=1&m2=1&k1=4&k2=3&c1=0.4&c2=0.5&drive=impulse"
+                onClick={() =>
+                  loadScenario(
+                    'p9-ctrl-rank',
+                    {
+                      m1: 1.0,
+                      m2: 1.0,
+                      k1: 4.0,
+                      k2: 3.0,
+                      c1: 0.4,
+                      c2: 0.5,
+                      forcingMode: 'none',
+                    },
+                    [0, 0, 0, 0],
+                  )
+                }
+                className="rounded-md bg-[#1A1A1A] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#333]"
+              >
+                Open in Lab →
+              </Link>
+            </div>
+
+            <DeepSection badge="Hint" title="Integrating the second equation when k₂ = 0" variant="hint">
+              <p className="text-sm">
+                Column operations cancel <KatexMath math="c_1, c_2, k_1" /> in{' '}
+                <KatexMath math="\det(\mathcal{C})" /> cleanly. When <KatexMath math="k_2 = 0" />,
+                integrate <KatexMath math="m_2\ddot{x}_2 = c_2(\dot{x}_1 - \dot{x}_2)" /> once
+                with respect to time.
+              </p>
+            </DeepSection>
+
+            <DeepSection badge="Solution" title="Exact determinant and uncontrollable rigid-body invariant" variant="solution">
+              <p className="text-sm">
+                Factoring the determinant of{' '}
+                <KatexMath math="\mathcal{C} = [\mathbf{B},\ \mathbf{A}\mathbf{B},\ \mathbf{A}^2\mathbf{B},\ \mathbf{A}^3\mathbf{B}]" />{' '}
+                shows exact independence from <KatexMath math="k_1, c_1" />, and even{' '}
+                <KatexMath math="c_2" />:
+              </p>
+              <KatexMath
+                display
+                math={String.raw`\det(\mathcal{C}) = \frac{k_2^2}{m_1^4 m_2^2} = \frac{3.0^2}{1^4 \cdot 1^2} = 9.0`}
+              />
+              <p className="text-sm">
+                Setting <KatexMath math="k_2 = 0" /> with <KatexMath math="c_2 = 0.5 > 0" />:
+                the <KatexMath math="x_2" /> column of <KatexMath math="\mathbf{A}" /> is zero, so{' '}
+                <KatexMath math="\det(\mathcal{C}) = 0" />, yet the leading <KatexMath math="3\times 3" />{' '}
+                minor satisfies <KatexMath math="-c_2/(m_1^3 m_2) \neq 0" />, giving{' '}
+                <KatexMath math="\operatorname{rank}(\mathcal{C}) = 3" />. Integrating{' '}
+                <KatexMath math="m_2\ddot{x}_2 = c_2(\dot{x}_1 - \dot{x}_2)" /> shows:
+              </p>
+              <KatexMath
+                display
+                math={String.raw`m_2\dot{x}_2(t) + c_2\big(x_2(t) - x_1(t)\big) = \text{const}`}
+              />
+              <p className="text-xs text-[#6E6B63]">
+                No actuation <KatexMath math="u(t)" /> on <KatexMath math="m_1" /> can steer that
+                constant independently once the spring fails. Removing both{' '}
+                <KatexMath math="k_2 = 0" /> and <KatexMath math="c_2 = 0" /> drops{' '}
+                <KatexMath math="\operatorname{rank}(\mathcal{C})" /> further to <KatexMath math="2" />.
+              </p>
+            </DeepSection>
+          </article>
+        )}
+
+        {/* Problem 10 — Difficult */}
+        {show('difficult') && (
+          <article className="space-y-4 rounded-xl border border-[#B83A3A]/35 bg-white p-6 shadow-2xs">
+            <ProblemBadgeRow
+              number="10"
+              difficulty="difficult"
+              track="Research"
+              topics={['Caughey condition', 'Complex modes']}
+            />
+
+            <div className="font-exam space-y-2 text-[1.02rem] leading-relaxed">
+              <p>
+                A 2-DOF system has <KatexMath math="\mathbf{M} = \operatorname{diag}(1, 1)\text{ kg}" /> and{' '}
+                <KatexMath math="k_1 = 10\text{ N/m}, k_2 = 5\text{ N/m}" />, giving{' '}
+                <KatexMath math="\mathbf{K} = \begin{bmatrix} 15 & -5 \\ -5 & 5 \end{bmatrix}" />.
+                By Caughey&apos;s theorem, classical real normal modes diagonalize{' '}
+                <KatexMath math="(\mathbf{M}, \mathbf{C}, \mathbf{K})" /> simultaneously if and
+                only if <KatexMath math="[\mathbf{M}^{-1}\mathbf{C},\ \mathbf{M}^{-1}\mathbf{K}] = \mathbf{0}" />.
+              </p>
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-[#6E6B63]">
+                <li>
+                  Given <KatexMath math="c_1 = 2.0\text{ N}\cdot\text{s/m}" />, find the unique
+                  absorber damping <KatexMath math="c_2" /> that makes{' '}
+                  <KatexMath math="[\mathbf{M}^{-1}\mathbf{C},\ \mathbf{M}^{-1}\mathbf{K}] = \mathbf{0}" />.
+                </li>
+                <li>
+                  For non-proportional absorber damping (<KatexMath math="c_1 = 2.0,\ c_2 = 0.1" />),
+                  compute the Frobenius norm{' '}
+                  <KatexMath math="\|[\mathbf{M}^{-1}\mathbf{C},\ \mathbf{M}^{-1}\mathbf{K}]\|_F" />{' '}
+                  measuring non-classical modal coupling.
+                </li>
+              </ol>
+            </div>
+
+            <div className="space-y-2">
+              <NumericCheck prompt="Proportional damping value c₂:" unit="N·s/m" expected={1.0} tolAbs={0.02} />
+              <NumericCheck prompt="Commutator Frobenius norm ||[M⁻¹C, M⁻¹K]||_F:" unit="s⁻³" expected={12.728} />
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/systems/coupled-msd/lab?m1=1&m2=1&k1=10&k2=5&c1=2&c2=0.1"
+                onClick={() =>
+                  loadScenario(
+                    'p10-nonprop',
+                    {
+                      m1: 1.0,
+                      m2: 1.0,
+                      k1: 10.0,
+                      k2: 5.0,
+                      c1: 2.0,
+                      c2: 0.1,
+                      forcingMode: 'none',
+                    },
+                    [0.5, 0, -0.3, 0],
+                  )
+                }
+                className="rounded-md bg-[#B83A3A] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#9E2F2F]"
+              >
+                Compare Non-Proportional in Lab →
+              </Link>
+              <Link
+                to="/systems/coupled-msd/controls?m1=1&m2=1&k1=10&k2=5&c1=2&c2=0.1"
+                onClick={() =>
+                  loadScenario('p10-nonprop', {
+                    m1: 1.0,
+                    m2: 1.0,
+                    k1: 10.0,
+                    k2: 5.0,
+                    c1: 2.0,
+                    c2: 0.1,
+                  })
+                }
+                className="rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-3 py-1.5 text-xs font-medium text-[#1A1A1A] hover:border-[#1A1A1A]"
+              >
+                Open in Controls →
+              </Link>
+            </div>
+
+            <DeepSection badge="Hint" title="Evaluating the 2×2 matrix commutator" variant="hint">
+              <p className="text-sm">
+                With <KatexMath math="\mathbf{M} = \mathbf{I}" />, expand{' '}
+                <KatexMath math="\mathbf{C}\mathbf{K} - \mathbf{K}\mathbf{C}" /> using{' '}
+                <KatexMath math="\mathbf{C} = \begin{bmatrix} c_1+c_2 & -c_2 \\ -c_2 & c_2 \end{bmatrix}" />.
+                Because <KatexMath math="\mathbf{C}" /> and <KatexMath math="\mathbf{K}" /> are
+                symmetric, their commutator is skew-symmetric.
+              </p>
+            </DeepSection>
+
+            <DeepSection badge="Solution" title="Stiffness proportionality and modal phase lag" variant="solution">
+              <KatexMath
+                display
+                math={String.raw`\mathbf{C}\mathbf{K} - \mathbf{K}\mathbf{C} = \begin{bmatrix} 0 & -5(c_1 - 2c_2) \\ 5(c_1 - 2c_2) & 0 \end{bmatrix}`}
+              />
+              <p className="text-sm">
+                The commutator vanishes if and only if <KatexMath math="c_1 = 2 c_2" />, i.e.,{' '}
+                <KatexMath math="c_2 = 1.0\text{ N}\cdot\text{s/m}" /> (making{' '}
+                <KatexMath math="\mathbf{C} = 0.2\,\mathbf{K}" /> strictly stiffness-proportional).
+              </p>
+              <p className="text-sm">
+                At <KatexMath math="c_1 = 2.0,\ c_2 = 0.1" />, the off-diagonal commutator entry is{' '}
+                <KatexMath math="\pm 5(2.0 - 0.2) = \pm 9.0\text{ s}^{-3}" />, yielding:
+              </p>
+              <KatexMath
+                display
+                math={String.raw`\|[\mathbf{M}^{-1}\mathbf{C},\ \mathbf{M}^{-1}\mathbf{K}]\|_F = \sqrt{(-9)^2 + 9^2} = \sqrt{162} \approx 12.728\text{ s}^{-3}`}
+              />
+              <p className="text-xs text-[#6E6B63]">
+                In this non-proportional regime, state-space eigenvectors of{' '}
+                <KatexMath math="\mathbf{A}" /> are inherently complex: <KatexMath math="m_1" />{' '}
+                and <KatexMath math="m_2" /> cross zero at different phases rather than swinging in
+                synchronous standing waves.
+              </p>
             </DeepSection>
           </article>
         )}

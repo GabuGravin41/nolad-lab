@@ -2,6 +2,7 @@
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
 export const __wbg_coupledmsdengine_free: (a: number, b: number) => void;
+export const __wbg_pidmsdengine_free: (a: number, b: number) => void;
 export const coupledmsdengine_apply_impulse: (a: number, b: number, c: number) => void;
 export const coupledmsdengine_compute_frequency_response: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
 export const coupledmsdengine_compute_step_response: (a: number, b: number, c: number, d: number, e: number) => [number, number];
@@ -14,6 +15,21 @@ export const coupledmsdengine_new: (a: number, b: number, c: number, d: number, 
 export const coupledmsdengine_reset: (a: number, b: number, c: number, d: number, e: number) => void;
 export const coupledmsdengine_set_params: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
 export const coupledmsdengine_step: (a: number, b: number, c: number, d: number, e: number) => void;
+export const pidmsdengine_apply_impulse: (a: number, b: number) => void;
+export const pidmsdengine_compute_closed_loop_step: (a: number, b: number, c: number) => [number, number];
+export const pidmsdengine_compute_open_loop_freq_resp: (a: number, b: number, c: number, d: number) => [number, number];
+export const pidmsdengine_compute_root_locus: (a: number, b: number, c: number) => [number, number];
+export const pidmsdengine_get_closed_loop_metrics: (a: number, b: number, c: number) => [number, number];
+export const pidmsdengine_get_closed_loop_poles: (a: number) => [number, number];
+export const pidmsdengine_get_margins: (a: number, b: number, c: number, d: number) => [number, number];
+export const pidmsdengine_get_open_loop_poles: (a: number) => [number, number];
+export const pidmsdengine_get_open_loop_zeros: (a: number) => [number, number];
+export const pidmsdengine_get_routh_critical_ki: (a: number) => number;
+export const pidmsdengine_get_state: (a: number) => [number, number];
+export const pidmsdengine_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => number;
+export const pidmsdengine_reset: (a: number, b: number, c: number, d: number) => void;
+export const pidmsdengine_set_params: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => void;
+export const pidmsdengine_step: (a: number, b: number, c: number, d: number) => void;
 export const __wbindgen_externrefs: WebAssembly.Table;
 export const __wbindgen_free: (a: number, b: number, c: number) => void;
 export const __wbindgen_start: () => void;

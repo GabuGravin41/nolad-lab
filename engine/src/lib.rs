@@ -9,6 +9,7 @@ use crate::controls::{
     compute_step_response,
 };
 use crate::systems::coupled_msd::CoupledMsd;
+use crate::systems::pid_msd::PidMsd;
 use crate::systems::DynamicalSystem;
 
 /// WASM-exported engine for System 1: 2-DOF Coupled Mass-Spring-Damper.
@@ -102,5 +103,106 @@ impl CoupledMsdEngine {
         let step_resp = compute_step_response(&ss, t_end, n_points, loop_gain);
         let dc = self.inner.dc_gain(output_idx, loop_gain);
         compute_step_metrics(&step_resp, dc)
+    }
+}
+
+/// WASM-exported engine for System 2: 1-DOF Mass-Spring-Damper + PID Controller.
+#[wasm_bindgen]
+pub struct PidMsdEngine {
+    inner: PidMsd,
+}
+
+#[wasm_bindgen]
+impl PidMsdEngine {
+    #[wasm_bindgen(constructor)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        m: f64,
+        k: f64,
+        c: f64,
+        kp: f64,
+        ki: f64,
+        kd: f64,
+        r: f64,
+        u_max: f64,
+        anti_windup: bool,
+    ) -> Self {
+        Self {
+            inner: PidMsd::new(m, k, c, kp, ki, kd, r, u_max, anti_windup),
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_params(
+        &mut self,
+        m: f64,
+        k: f64,
+        c: f64,
+        kp: f64,
+        ki: f64,
+        kd: f64,
+        r: f64,
+        u_max: f64,
+        anti_windup: bool,
+    ) {
+        self.inner
+            .set_params(m, k, c, kp, ki, kd, r, u_max, anti_windup);
+    }
+
+    pub fn reset(&mut self, x: f64, v: f64, integral: f64) {
+        self.inner.reset(x, v, integral);
+    }
+
+    pub fn apply_impulse(&mut self, dv: f64) {
+        self.inner.apply_impulse(dv);
+    }
+
+    pub fn step(&mut self, dt: f64, d_ext: f64, f_drag: f64) {
+        self.inner.step(dt, d_ext, f_drag);
+    }
+
+    pub fn get_state(&self) -> Vec<f64> {
+        self.inner.state_snapshot()
+    }
+
+    pub fn get_open_loop_poles(&self) -> Vec<f64> {
+        self.inner.get_open_loop_poles()
+    }
+
+    pub fn get_open_loop_zeros(&self) -> Vec<f64> {
+        self.inner.get_open_loop_zeros()
+    }
+
+    pub fn get_closed_loop_poles(&self) -> Vec<f64> {
+        self.inner.get_closed_loop_poles()
+    }
+
+    pub fn compute_open_loop_freq_resp(
+        &self,
+        w_min: f64,
+        w_max: f64,
+        n_points: usize,
+    ) -> Vec<f64> {
+        self.inner.compute_open_loop_freq_resp(w_min, w_max, n_points)
+    }
+
+    pub fn get_margins(&self, w_min: f64, w_max: f64, n_points: usize) -> Vec<f64> {
+        self.inner.get_margins(w_min, w_max, n_points)
+    }
+
+    pub fn compute_closed_loop_step(&self, t_end: f64, n_points: usize) -> Vec<f64> {
+        self.inner.compute_closed_loop_step(t_end, n_points)
+    }
+
+    pub fn get_closed_loop_metrics(&self, t_end: f64, n_points: usize) -> Vec<f64> {
+        self.inner.get_closed_loop_metrics(t_end, n_points)
+    }
+
+    pub fn get_routh_critical_ki(&self) -> f64 {
+        self.inner.routh_critical_ki()
+    }
+
+    pub fn compute_root_locus(&self, k_max: f64, n_steps: usize) -> Vec<f64> {
+        self.inner.compute_root_locus(k_max, n_steps)
     }
 }

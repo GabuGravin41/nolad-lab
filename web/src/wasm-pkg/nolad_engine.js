@@ -148,6 +148,176 @@ export class CoupledMsdEngine {
     }
 }
 if (Symbol.dispose) CoupledMsdEngine.prototype[Symbol.dispose] = CoupledMsdEngine.prototype.free;
+
+/**
+ * WASM-exported engine for System 2: 1-DOF Mass-Spring-Damper + PID Controller.
+ */
+export class PidMsdEngine {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        PidMsdEngineFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_pidmsdengine_free(ptr, 0);
+    }
+    /**
+     * @param {number} dv
+     */
+    apply_impulse(dv) {
+        wasm.pidmsdengine_apply_impulse(this.__wbg_ptr, dv);
+    }
+    /**
+     * @param {number} t_end
+     * @param {number} n_points
+     * @returns {Float64Array}
+     */
+    compute_closed_loop_step(t_end, n_points) {
+        const ret = wasm.pidmsdengine_compute_closed_loop_step(this.__wbg_ptr, t_end, n_points);
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
+     * @param {number} w_min
+     * @param {number} w_max
+     * @param {number} n_points
+     * @returns {Float64Array}
+     */
+    compute_open_loop_freq_resp(w_min, w_max, n_points) {
+        const ret = wasm.pidmsdengine_compute_open_loop_freq_resp(this.__wbg_ptr, w_min, w_max, n_points);
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
+     * @param {number} k_max
+     * @param {number} n_steps
+     * @returns {Float64Array}
+     */
+    compute_root_locus(k_max, n_steps) {
+        const ret = wasm.pidmsdengine_compute_root_locus(this.__wbg_ptr, k_max, n_steps);
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
+     * @param {number} t_end
+     * @param {number} n_points
+     * @returns {Float64Array}
+     */
+    get_closed_loop_metrics(t_end, n_points) {
+        const ret = wasm.pidmsdengine_get_closed_loop_metrics(this.__wbg_ptr, t_end, n_points);
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
+     * @returns {Float64Array}
+     */
+    get_closed_loop_poles() {
+        const ret = wasm.pidmsdengine_get_closed_loop_poles(this.__wbg_ptr);
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
+     * @param {number} w_min
+     * @param {number} w_max
+     * @param {number} n_points
+     * @returns {Float64Array}
+     */
+    get_margins(w_min, w_max, n_points) {
+        const ret = wasm.pidmsdengine_get_margins(this.__wbg_ptr, w_min, w_max, n_points);
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
+     * @returns {Float64Array}
+     */
+    get_open_loop_poles() {
+        const ret = wasm.pidmsdengine_get_open_loop_poles(this.__wbg_ptr);
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
+     * @returns {Float64Array}
+     */
+    get_open_loop_zeros() {
+        const ret = wasm.pidmsdengine_get_open_loop_zeros(this.__wbg_ptr);
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
+     * @returns {number}
+     */
+    get_routh_critical_ki() {
+        const ret = wasm.pidmsdengine_get_routh_critical_ki(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @returns {Float64Array}
+     */
+    get_state() {
+        const ret = wasm.pidmsdengine_get_state(this.__wbg_ptr);
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
+     * @param {number} m
+     * @param {number} k
+     * @param {number} c
+     * @param {number} kp
+     * @param {number} ki
+     * @param {number} kd
+     * @param {number} r
+     * @param {number} u_max
+     * @param {boolean} anti_windup
+     */
+    constructor(m, k, c, kp, ki, kd, r, u_max, anti_windup) {
+        const ret = wasm.pidmsdengine_new(m, k, c, kp, ki, kd, r, u_max, anti_windup);
+        this.__wbg_ptr = ret;
+        PidMsdEngineFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * @param {number} x
+     * @param {number} v
+     * @param {number} integral
+     */
+    reset(x, v, integral) {
+        wasm.pidmsdengine_reset(this.__wbg_ptr, x, v, integral);
+    }
+    /**
+     * @param {number} m
+     * @param {number} k
+     * @param {number} c
+     * @param {number} kp
+     * @param {number} ki
+     * @param {number} kd
+     * @param {number} r
+     * @param {number} u_max
+     * @param {boolean} anti_windup
+     */
+    set_params(m, k, c, kp, ki, kd, r, u_max, anti_windup) {
+        wasm.pidmsdengine_set_params(this.__wbg_ptr, m, k, c, kp, ki, kd, r, u_max, anti_windup);
+    }
+    /**
+     * @param {number} dt
+     * @param {number} d_ext
+     * @param {number} f_drag
+     */
+    step(dt, d_ext, f_drag) {
+        wasm.pidmsdengine_step(this.__wbg_ptr, dt, d_ext, f_drag);
+    }
+}
+if (Symbol.dispose) PidMsdEngine.prototype[Symbol.dispose] = PidMsdEngine.prototype.free;
 function __wbg_get_imports() {
     const import0 = {
         __proto__: null,
@@ -172,6 +342,9 @@ function __wbg_get_imports() {
 const CoupledMsdEngineFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_coupledmsdengine_free(ptr, 1));
+const PidMsdEngineFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_pidmsdengine_free(ptr, 1));
 
 function getArrayF64FromWasm0(ptr, len) {
     ptr = ptr >>> 0;

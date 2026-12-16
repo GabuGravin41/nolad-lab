@@ -21,11 +21,35 @@ export class CoupledMsdEngine {
     step(dt: number, u_ext: number, f_drag1: number, f_drag2: number): void;
 }
 
+/**
+ * WASM-exported engine for System 2: 1-DOF Mass-Spring-Damper + PID Controller.
+ */
+export class PidMsdEngine {
+    free(): void;
+    [Symbol.dispose](): void;
+    apply_impulse(dv: number): void;
+    compute_closed_loop_step(t_end: number, n_points: number): Float64Array;
+    compute_open_loop_freq_resp(w_min: number, w_max: number, n_points: number): Float64Array;
+    compute_root_locus(k_max: number, n_steps: number): Float64Array;
+    get_closed_loop_metrics(t_end: number, n_points: number): Float64Array;
+    get_closed_loop_poles(): Float64Array;
+    get_margins(w_min: number, w_max: number, n_points: number): Float64Array;
+    get_open_loop_poles(): Float64Array;
+    get_open_loop_zeros(): Float64Array;
+    get_routh_critical_ki(): number;
+    get_state(): Float64Array;
+    constructor(m: number, k: number, c: number, kp: number, ki: number, kd: number, r: number, u_max: number, anti_windup: boolean);
+    reset(x: number, v: number, integral: number): void;
+    set_params(m: number, k: number, c: number, kp: number, ki: number, kd: number, r: number, u_max: number, anti_windup: boolean): void;
+    step(dt: number, d_ext: number, f_drag: number): void;
+}
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_coupledmsdengine_free: (a: number, b: number) => void;
+    readonly __wbg_pidmsdengine_free: (a: number, b: number) => void;
     readonly coupledmsdengine_apply_impulse: (a: number, b: number, c: number) => void;
     readonly coupledmsdengine_compute_frequency_response: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly coupledmsdengine_compute_step_response: (a: number, b: number, c: number, d: number, e: number) => [number, number];
@@ -38,6 +62,21 @@ export interface InitOutput {
     readonly coupledmsdengine_reset: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly coupledmsdengine_set_params: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly coupledmsdengine_step: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly pidmsdengine_apply_impulse: (a: number, b: number) => void;
+    readonly pidmsdengine_compute_closed_loop_step: (a: number, b: number, c: number) => [number, number];
+    readonly pidmsdengine_compute_open_loop_freq_resp: (a: number, b: number, c: number, d: number) => [number, number];
+    readonly pidmsdengine_compute_root_locus: (a: number, b: number, c: number) => [number, number];
+    readonly pidmsdengine_get_closed_loop_metrics: (a: number, b: number, c: number) => [number, number];
+    readonly pidmsdengine_get_closed_loop_poles: (a: number) => [number, number];
+    readonly pidmsdengine_get_margins: (a: number, b: number, c: number, d: number) => [number, number];
+    readonly pidmsdengine_get_open_loop_poles: (a: number) => [number, number];
+    readonly pidmsdengine_get_open_loop_zeros: (a: number) => [number, number];
+    readonly pidmsdengine_get_routh_critical_ki: (a: number) => number;
+    readonly pidmsdengine_get_state: (a: number) => [number, number];
+    readonly pidmsdengine_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => number;
+    readonly pidmsdengine_reset: (a: number, b: number, c: number, d: number) => void;
+    readonly pidmsdengine_set_params: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => void;
+    readonly pidmsdengine_step: (a: number, b: number, c: number, d: number) => void;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_start: () => void;

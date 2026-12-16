@@ -44,10 +44,13 @@ wasm-pack build --target web --release --out-dir ../web/src/wasm-pkg
 
 ---
 
-## Licences
+## Licences & Terms
 
-* Writing, schematics, and derivations: **CC BY 4.0**
-* Application and engine source code: **MIT**
+* Source code (`engine/`, `web/src/`): **PolyForm Noncommercial 1.0.0** (free for personal study, academic coursework, teaching, and noncommercial research; commercial use requires written permission).
+* Written theory, LaTeX derivations, worked problem sets, and schematics: **CC BY-NC-ND 4.0** (noncommercial sharing with attribution only; no commercial redistribution or public mirrors).
+* Trademarks & identity: **"Hausdorff Space"**, **"Nolad"**, **"Nothing Lost After Deadline"**, and **"Nolad Lab"** are reserved names and may not be used to deploy verbatim mirrors or clone deployments.
+
+See [`LICENSE`](LICENSE), `/terms`, and `/privacy` in the web application for full details.
 
 ## Contact
 
