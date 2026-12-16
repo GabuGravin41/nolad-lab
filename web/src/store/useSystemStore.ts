@@ -45,7 +45,7 @@ export const PRESETS: PresetDef[] = [
   {
     id: 'canonical',
     label: 'Canonical Damped',
-    description: 'Lightly damped coupled pair with separated resonant peaks.',
+    description: 'Lightly damped coupled system with two distinct resonant peaks.',
     params: {
       m1: 1.5,
       m2: 1.0,
@@ -61,7 +61,7 @@ export const PRESETS: PresetDef[] = [
   {
     id: 'antiResonance',
     label: 'Anti-Resonance (TMD)',
-    description: 'Sine drive matched to sqrt(k2 / m2): m1 freezes while m2 absorbs energy.',
+    description: 'Harmonic drive at sqrt(k2 / m2); motion transfers primarily to m2.',
     params: {
       m1: 1.5,
       m2: 1.0,
@@ -79,7 +79,7 @@ export const PRESETS: PresetDef[] = [
   {
     id: 'beating',
     label: 'Tuned Beating Exchange',
-    description: 'Matched uncoupled frequencies (m1=5, m2=0.2, k1=19.2, k2=0.8): energy swaps back and forth every ~7.8 s.',
+    description: 'Matched uncoupled frequencies (m1=5, m2=0.2, k1=19.2, k2=0.8) producing beating with period ~15.6 s.',
     params: {
       m1: 5.0,
       m2: 0.2,
@@ -93,8 +93,8 @@ export const PRESETS: PresetDef[] = [
   },
   {
     id: 'goldenModes',
-    label: 'Undamped Golden Modes',
-    description: 'm=1, k=1, c=0 canonical exam configuration (w1=0.618, w2=1.618).',
+    label: 'Undamped Unit Modes',
+    description: 'Unit masses and stiffnesses (m=1, k=1, c=0) with modal frequencies 0.618 and 1.618 rad/s.',
     params: {
       m1: 1.0,
       m2: 1.0,
@@ -110,7 +110,7 @@ export const PRESETS: PresetDef[] = [
   {
     id: 'overdamped',
     label: 'Heavy Damping',
-    description: 'High dissipation pulls poles toward the real axis and eliminates overshoot.',
+    description: 'High viscous damping removing step overshoot.',
     params: {
       m1: 1.5,
       m2: 1.0,

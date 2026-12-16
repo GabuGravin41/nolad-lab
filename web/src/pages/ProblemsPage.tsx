@@ -72,13 +72,13 @@ function NumericCheck({
           Check
         </button>
         {status === 'correct' && (
-          <span className="font-semibold text-[#4A7C59]">✓ Exact</span>
+          <span className="font-semibold text-[#4A7C59]">Correct</span>
         )}
         {status === 'close' && (
-          <span className="font-medium text-[#8A5A2B]">~ Close (check rounding)</span>
+          <span className="font-medium text-[#8A5A2B]">Close (rounding)</span>
         )}
         {status === 'wrong' && (
-          <span className="font-medium text-[#B83A3A]">✗ Try again or open Hint</span>
+          <span className="font-medium text-[#B83A3A]">Incorrect</span>
         )}
       </div>
     </form>
@@ -113,15 +113,14 @@ export function ProblemsPage() {
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#D8D5CC] pb-4">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-[#6E6B63]">
-            Problem Bank · System 01 · Self-Check &amp; Interactive Verification
+            System 01 · Problems
           </p>
           <h1 className="font-exam text-2xl font-semibold text-[#1A1A1A] sm:text-3xl">
-            Worked Problems: Mechanics &amp; Control Design
+            Worked problems in mechanics and control
           </h1>
           <p className="mt-1 text-sm text-[#6E6B63]">
-            Ordered from first-time 400-level intuition to classical exam questions and absorber
-            optimization. Check your numbers, then launch each setup directly in the live Lab or
-            Controls suite.
+            Six exercises ordered from modal basics to absorber damping optimization, with numeric
+            self-checks and direct links to the live parameter states.
           </p>
         </div>
 
@@ -135,10 +134,10 @@ export function ProblemsPage() {
         {(
           [
             { id: 'all', label: 'All (6)' },
-            { id: 'level1', label: 'Level 1 · Intuition' },
-            { id: 'level2', label: 'Level 2 · 400-Level Exam' },
-            { id: 'level3', label: 'Level 3 · Control Design' },
-            { id: 'level4', label: 'Level 4 · Challenge' },
+            { id: 'level1', label: 'Level 1 · Modal basics' },
+            { id: 'level2', label: 'Level 2 · Exam core' },
+            { id: 'level3', label: 'Level 3 · Control design' },
+            { id: 'level4', label: 'Level 4 · Optimization' },
           ] as const
         ).map((item) => (
           <button
@@ -157,38 +156,36 @@ export function ProblemsPage() {
       </div>
 
       <div className="space-y-6">
-        {/* ─── PROBLEM 1 ─── */}
+        {/* Problem 1 */}
         {show('level1') && (
           <article className="rounded-xl border border-[#D8D5CC] bg-white p-6 space-y-4 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
               <div className="flex items-center gap-2.5">
                 <span className="font-code text-xs font-semibold text-[#6E6B63]">PROBLEM 01</span>
                 <span className="rounded-full bg-[#EFECE4] px-2.5 py-0.5 text-[11px] font-semibold text-[#1A1A1A]">
-                  Level 1 · Intuition
+                  Level 1 · Modal basics
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6E6B63]">
                 <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Beating</span>
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Energy Exchange</span>
+                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Modal superposition</span>
               </div>
             </div>
 
-            <div className="font-exam text-[1.02rem] leading-relaxed space-y-2.5">
+            <div className="font-exam text-[1.02rem] leading-relaxed space-y-2">
               <p>
-                Consider a heavy primary platform and a light auxiliary mass with matched uncoupled
-                stiffness ratios: <KatexMath math="m_1 = 5.0\text{ kg}" />,{' '}
+                A system has parameters <KatexMath math="m_1 = 5.0\text{ kg}" />,{' '}
                 <KatexMath math="m_2 = 0.2\text{ kg}" />,{' '}
                 <KatexMath math="k_1 = 19.2\text{ N/m}" />,{' '}
-                <KatexMath math="k_2 = 0.8\text{ N/m}" />, and negligible damping{' '}
-                <KatexMath math="c_1 = c_2 \approx 0" />. You pull <KatexMath math="m_1" /> right by{' '}
-                <KatexMath math="x_1(0) = 0.28\text{ m}" /> while holding <KatexMath math="m_2" />{' '}
-                at rest (<KatexMath math="x_2(0)=0" />) and release both from rest.
+                <KatexMath math="k_2 = 0.8\text{ N/m}" />, and <KatexMath math="c_1 = c_2 = 0" />.
+                Mass <KatexMath math="m_1" /> is displaced to{' '}
+                <KatexMath math="x_1(0) = 0.28\text{ m}" /> while <KatexMath math="x_2(0) = 0" />,
+                and both blocks are released from rest.
               </p>
               <p className="text-sm text-[#6E6B63]">
-                Compute the two natural frequencies <KatexMath math="\omega_1, \omega_2" />, and
-                find the beat envelope period <KatexMath math="T_{\text{beat}} = \frac{2\pi}{\omega_2 - \omega_1}" />{' '}
-                (how long it takes energy to leave <KatexMath math="m_1" />, pass into{' '}
-                <KatexMath math="m_2" />, and return fully to <KatexMath math="m_1" />).
+                Determine the two natural frequencies <KatexMath math="\omega_1, \omega_2" /> and
+                the beat envelope period{' '}
+                <KatexMath math="T_{\text{beat}} = \frac{2\pi}{\omega_2 - \omega_1}" />.
               </p>
             </div>
 
@@ -217,21 +214,21 @@ export function ProblemsPage() {
                 }
                 className="rounded-md bg-[#1A1A1A] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#333]"
               >
-                Watch Beating Live in /lab →
+                Open in Lab →
               </Link>
             </div>
 
-            <DeepSection badge="Hint" title="Check the uncoupled frequencies first" variant="hint">
+            <DeepSection badge="Hint" title="Uncoupled frequency comparison" variant="hint">
               <p className="text-sm">
-                Notice <KatexMath math="(k_1 + k_2)/m_1 = 20.0/5.0 = 4.0\text{ s}^{-2}" /> and{' '}
-                <KatexMath math="k_2/m_2 = 0.8/0.2 = 4.0\text{ s}^{-2}" />. Because the diagonal
-                entries of <KatexMath math="\mathbf{M}^{-1}\mathbf{K}" /> match, the characteristic
-                equation simplifies cleanly to{' '}
+                Evaluate <KatexMath math="(k_1 + k_2)/m_1 = 20.0/5.0 = 4.0\text{ s}^{-2}" /> and{' '}
+                <KatexMath math="k_2/m_2 = 0.8/0.2 = 4.0\text{ s}^{-2}" />. Because the two
+                diagonal entries of <KatexMath math="\mathbf{M}^{-1}\mathbf{K}" /> are equal, the
+                characteristic equation reduces to{' '}
                 <KatexMath math="(\lambda - 4)^2 = \frac{k_2^2}{m_1 m_2}" />.
               </p>
             </DeepSection>
 
-            <DeepSection badge="Solution" title="Full Modal Splitting & Envelope Calculation" variant="solution">
+            <DeepSection badge="Solution" title="Modal frequencies and beat period" variant="solution">
               <KatexMath
                 display
                 math={String.raw`\lambda^2 - \left(\frac{k_1+k_2}{m_1} + \frac{k_2}{m_2}\right)\lambda + \frac{k_1 k_2}{m_1 m_2} = \lambda^2 - 8\lambda + 15.36 = 0`}
@@ -241,45 +238,45 @@ export function ProblemsPage() {
                 math={String.raw`\lambda = 4 \pm \sqrt{16 - 15.36} = 4 \pm 0.8 \implies \omega_1 = \sqrt{3.2} \approx 1.789\text{ rad/s},\quad \omega_2 = \sqrt{4.8} \approx 2.191\text{ rad/s}`}
               />
               <p className="text-sm">
-                Since the initial condition excites both modes almost equally, their superposition
-                produces an amplitude envelope at <KatexMath math="(\omega_2 - \omega_1)/2" />, so
-                energy completes a full round trip from <KatexMath math="m_1 \to m_2 \to m_1" /> in:
+                The initial condition <KatexMath math="\mathbf{q}(0) = [0.28, 0]^T" /> excites both
+                modes with comparable weight. The superposition envelope oscillates at{' '}
+                <KatexMath math="|\omega_2 - \omega_1|" />, giving a full energy exchange period of:
               </p>
               <KatexMath
                 display
                 math={String.raw`T_{\text{beat}} = \frac{2\pi}{\omega_2 - \omega_1} = \frac{2\pi}{2.1909 - 1.7889} \approx 15.63\text{ s}`}
               />
               <p className="text-xs text-[#6E6B63]">
-                In the Lab Overlay view, watch crimson <KatexMath math="x_1(t)" /> shrink nearly to
-                zero around <KatexMath math="t \approx 7.8\text{ s}" /> (<KatexMath math="T_{\text{beat}}/2" />)
-                while slate <KatexMath math="x_2(t)" /> reaches maximum amplitude!
+                Halfway through one beat cycle (<KatexMath math="t \approx 7.8\text{ s}" />),
+                kinetic and potential energy concentrate in <KatexMath math="m_2" /> while{' '}
+                <KatexMath math="x_1(t)" /> reaches its minimum envelope.
               </p>
             </DeepSection>
           </article>
         )}
 
-        {/* ─── PROBLEM 2 ─── */}
+        {/* Problem 2 */}
         {show('level2') && (
           <article className="rounded-xl border border-[#D8D5CC] bg-white p-6 space-y-4 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
               <div className="flex items-center gap-2.5">
                 <span className="font-code text-xs font-semibold text-[#6E6B63]">PROBLEM 02</span>
                 <span className="rounded-full bg-[#DFECF2] px-2.5 py-0.5 text-[11px] font-semibold text-[#3B6E8C]">
-                  Level 2 · 400-Level Exam
+                  Level 2 · Exam core
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6E6B63]">
                 <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Eigenproblem</span>
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Mode Shapes</span>
+                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Mode shapes</span>
               </div>
             </div>
 
             <div className="font-exam text-[1.02rem] leading-relaxed space-y-2">
               <p>
-                For the canonical undamped unit system <KatexMath math="m_1 = m_2 = 1\text{ kg}" />,{' '}
+                Given the undamped unit-parameter system <KatexMath math="m_1 = m_2 = 1\text{ kg}" />,{' '}
                 <KatexMath math="k_1 = k_2 = 1\text{ N/m}" />, and <KatexMath math="c_1 = c_2 = 0" />,
-                find the exact natural frequencies <KatexMath math="\omega_1 < \omega_2" /> and
-                corresponding eigenvector mode shapes <KatexMath math="\boldsymbol{\phi}^{(1)}, \boldsymbol{\phi}^{(2)}" />.
+                find the natural frequencies <KatexMath math="\omega_1 < \omega_2" /> and mode
+                shape vectors <KatexMath math="\boldsymbol{\phi}^{(1)}, \boldsymbol{\phi}^{(2)}" />.
               </p>
             </div>
 
@@ -300,7 +297,7 @@ export function ProblemsPage() {
                 }
                 className="rounded-md bg-[#1A1A1A] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#333]"
               >
-                Load in /lab →
+                Open in Lab →
               </Link>
               <Link
                 to="/systems/coupled-msd/controls?m1=1&m2=1&k1=1&k2=1&c1=0&c2=0"
@@ -309,20 +306,20 @@ export function ProblemsPage() {
                 }
                 className="rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-3 py-1.5 text-xs font-medium text-[#1A1A1A] hover:border-[#1A1A1A]"
               >
-                Inspect Poles in /controls →
+                Open in Controls →
               </Link>
             </div>
 
-            <DeepSection badge="Hint" title="Solve det(K − ω²M) = 0" variant="hint">
+            <DeepSection badge="Hint" title="Characteristic determinant" variant="hint">
               <p className="text-sm">
-                With <KatexMath math="\lambda = \omega^2" />,{' '}
+                Setting <KatexMath math="\lambda = \omega^2" />,{' '}
                 <KatexMath math="\det\!\begin{bmatrix} 2-\lambda & -1 \\ -1 & 1-\lambda \end{bmatrix} = 0" />{' '}
-                yields <KatexMath math="\lambda^2 - 3\lambda + 1 = 0" />. Remember{' '}
-                <KatexMath math="(\sqrt{5} \pm 1)^2 = 6 \pm 2\sqrt{5}" />!
+                gives <KatexMath math="\lambda^2 - 3\lambda + 1 = 0" />, and{' '}
+                <KatexMath math="(\sqrt{5} \pm 1)^2 = 6 \pm 2\sqrt{5}" />.
               </p>
             </DeepSection>
 
-            <DeepSection badge="Solution" title="Golden-Ratio Frequencies & Orthogonality Proof" variant="solution">
+            <DeepSection badge="Solution" title="Natural frequencies, eigenvectors, and orthogonality" variant="solution">
               <KatexMath
                 display
                 math={String.raw`\lambda = \frac{3 \pm \sqrt{5}}{2} = \left(\frac{\sqrt{5} \pm 1}{2}\right)^2 \implies
@@ -330,54 +327,57 @@ export function ProblemsPage() {
                 \omega_2 = \frac{\sqrt{5}+1}{2} \approx 1.6180\text{ rad/s}`}
               />
               <p className="text-sm">
-                Substituting into the second row <KatexMath math="- \phi_1 + (1 - \lambda_i)\phi_2 = 0" /> gives:
+                Substituting <KatexMath math="\lambda_i" /> into the second row{' '}
+                <KatexMath math="-\phi_1 + (1 - \lambda_i)\phi_2 = 0" /> yields:
               </p>
               <KatexMath
                 display
-                math={String.raw`\boldsymbol{\phi}^{(1)} = \begin{bmatrix} 1 \\ \varphi \end{bmatrix} \approx \begin{bmatrix} 1 \\ +1.618 \end{bmatrix}\;\text{(in-phase)},\qquad
-                \boldsymbol{\phi}^{(2)} = \begin{bmatrix} 1 \\ -1/\varphi \end{bmatrix} \approx \begin{bmatrix} 1 \\ -0.618 \end{bmatrix}\;\text{(out-of-phase)}`}
+                math={String.raw`\boldsymbol{\phi}^{(1)} = \begin{bmatrix} 1 \\ \frac{\sqrt{5}+1}{2} \end{bmatrix} \approx \begin{bmatrix} 1 \\ +1.618 \end{bmatrix},\qquad
+                \boldsymbol{\phi}^{(2)} = \begin{bmatrix} 1 \\ \frac{1-\sqrt{5}}{2} \end{bmatrix} \approx \begin{bmatrix} 1 \\ -0.618 \end{bmatrix}`}
               />
 
-              <DeepSection badge="Verify" title="Check M-Orthogonality & Pure-Mode Initialization" variant="math">
+              <DeepSection badge="Proof" title="M-orthogonality check" variant="math">
                 <p className="text-sm">
-                  The dot product <KatexMath math="(\boldsymbol{\phi}^{(1)})^T \mathbf{M} \boldsymbol{\phi}^{(2)} = 1(1)(1) + 1(\varphi)(-1/\varphi) = 1 - 1 = 0" />{' '}
-                  confirms modal orthogonality. Notice if you drag/reset initial positions proportional
-                  to <KatexMath math="[0.30, 0, 0.485, 0]" />, the system oscillates purely at{' '}
-                  <KatexMath math="\omega_1" /> without any beat distortion.
+                  With <KatexMath math="\varphi = \frac{\sqrt{5}+1}{2}" />, the mass-weighted inner
+                  product is{' '}
+                  <KatexMath math="(\boldsymbol{\phi}^{(1)})^T \mathbf{M} \boldsymbol{\phi}^{(2)} = 1(1)(1) + 1(\varphi)(-1/\varphi) = 0" />.
+                  Initializing <KatexMath math="\mathbf{q}(0)" /> proportional to{' '}
+                  <KatexMath math="\boldsymbol{\phi}^{(1)}" /> isolates harmonic oscillation at{' '}
+                  <KatexMath math="\omega_1" />.
                 </p>
               </DeepSection>
             </DeepSection>
           </article>
         )}
 
-        {/* ─── PROBLEM 3 ─── */}
+        {/* Problem 3 */}
         {show('level2') && (
           <article className="rounded-xl border border-[#D8D5CC] bg-white p-6 space-y-4 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
               <div className="flex items-center gap-2.5">
                 <span className="font-code text-xs font-semibold text-[#6E6B63]">PROBLEM 03</span>
                 <span className="rounded-full bg-[#DFECF2] px-2.5 py-0.5 text-[11px] font-semibold text-[#3B6E8C]">
-                  Level 2 · 400-Level Exam
+                  Level 2 · Exam core
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6E6B63]">
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">DC Gain</span>
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Final Value Theorem</span>
+                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">DC gain</span>
+                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Final value theorem</span>
               </div>
             </div>
 
             <div className="font-exam text-[1.02rem] leading-relaxed space-y-2">
               <p>
-                Suppose the default damped system (<KatexMath math="m_1=1.5, m_2=1.0, k_1=10\text{ N/m}, k_2=8\text{ N/m}, c_1=0.35, c_2=0.2" />)
-                starts from rest and receives a constant step force <KatexMath math="u(t) = 5\text{ N}" />{' '}
-                applied to <KatexMath math="m_1" />. Find the steady-state displacements{' '}
-                <KatexMath math="x_{1,\text{ss}}" /> and <KatexMath math="x_{2,\text{ss}}" />. Why
-                does <KatexMath math="x_{2,\text{ss}}" /> not depend on <KatexMath math="k_2" />?
+                The system with <KatexMath math="m_1=1.5, m_2=1.0, k_1=10\text{ N/m}, k_2=8\text{ N/m}, c_1=0.35, c_2=0.2" />{' '}
+                starts from rest and is subjected to a step force <KatexMath math="u(t) = 5\text{ N}" />{' '}
+                on <KatexMath math="m_1" />. Find the steady-state displacements{' '}
+                <KatexMath math="x_{1,\text{ss}}" /> and <KatexMath math="x_{2,\text{ss}}" />, and
+                explain why the result is independent of <KatexMath math="k_2" />.
               </p>
             </div>
 
             <div className="space-y-2">
-              <NumericCheck prompt="Steady-state x₂,ss:" unit="m" expected={0.5} tolAbs={0.01} />
+              <NumericCheck prompt="Steady-state displacement x₂,ss:" unit="m" expected={0.5} tolAbs={0.01} />
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -401,7 +401,7 @@ export function ProblemsPage() {
                 }
                 className="rounded-md bg-[#1A1A1A] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#333]"
               >
-                Run Step u=5 N in /lab →
+                Open in Lab →
               </Link>
               <Link
                 to="/systems/coupled-msd/controls?m1=1.5&m2=1&k1=10&k2=8&c1=0.35&c2=0.2&gain=5"
@@ -418,73 +418,71 @@ export function ProblemsPage() {
                 }
                 className="rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-3 py-1.5 text-xs font-medium text-[#1A1A1A] hover:border-[#1A1A1A]"
               >
-                Inspect Step Plot (K=5) →
+                Open in Controls (K=5) →
               </Link>
             </div>
 
-            <DeepSection badge="Hint" title="Set all velocities and accelerations to zero" variant="hint">
+            <DeepSection badge="Hint" title="Static equilibrium and Final Value Theorem" variant="hint">
               <p className="text-sm">
-                At steady state, <KatexMath math="\dot{x}_i = \ddot{x}_i = 0" />, or equivalently use
-                the Final Value Theorem <KatexMath math="x_{i,\text{ss}} = \lim_{s\to 0} s\, G_i(s) \frac{5}{s} = 5\, G_i(0)" />.
+                At steady state, <KatexMath math="\dot{x}_i = \ddot{x}_i = 0" />, or by the Final
+                Value Theorem <KatexMath math="x_{i,\text{ss}} = \lim_{s\to 0} s\, G_i(s)\,\frac{5}{s} = 5\, G_i(0)" />.
               </p>
             </DeepSection>
 
-            <DeepSection badge="Solution" title="Static Equilibrium & Physical Intuition" variant="solution">
+            <DeepSection badge="Solution" title="Steady-state values" variant="solution">
               <p className="text-sm">
-                Because both open-loop poles lie strictly in the left half-plane (<KatexMath math="c_1 > 0" />),
-                the Final Value Theorem applies cleanly:
+                Because <KatexMath math="c_1 > 0" /> and <KatexMath math="k_1, k_2 > 0" />, all poles
+                have negative real parts and the Final Value Theorem holds:
               </p>
               <KatexMath
                 display
                 math={String.raw`x_{1,\text{ss}} = 5\,G_1(0) = \frac{5}{k_1} = 0.50\text{ m}, \qquad x_{2,\text{ss}} = 5\,G_2(0) = \frac{5}{k_1} = 0.50\text{ m}`}
               />
               <p className="text-sm">
-                <strong>Physical reason:</strong> At rest, no net external horizontal force acts on{' '}
-                <KatexMath math="m_2" />, so the coupling spring <KatexMath math="k_2" /> carries zero
-                tension (<KatexMath math="k_2(x_{2,\text{ss}} - x_{1,\text{ss}}) = 0 \implies x_{2,\text{ss}} = x_{1,\text{ss}}" />).
-                Stiffness <KatexMath math="k_2" /> affects how quickly <KatexMath math="m_2" />{' '}
-                catches up during transients, but once settled, <KatexMath math="k_1" /> alone
-                supports the entire <KatexMath math="5\text{ N}" /> static load.
+                At equilibrium, no external force acts on <KatexMath math="m_2" />, so the coupling
+                force <KatexMath math="k_2(x_{2,\text{ss}} - x_{1,\text{ss}})" /> is zero and{' '}
+                <KatexMath math="x_{2,\text{ss}} = x_{1,\text{ss}}" />. Spring{' '}
+                <KatexMath math="k_2" /> affects transient settling, while <KatexMath math="k_1" />{' '}
+                alone carries the static load.
               </p>
             </DeepSection>
           </article>
         )}
 
-        {/* ─── PROBLEM 4 ─── */}
+        {/* Problem 4 */}
         {show('level3') && (
           <article className="rounded-xl border border-[#D8D5CC] bg-white p-6 space-y-4 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
               <div className="flex items-center gap-2.5">
                 <span className="font-code text-xs font-semibold text-[#6E6B63]">PROBLEM 04</span>
                 <span className="rounded-full bg-[#E2ECE5] px-2.5 py-0.5 text-[11px] font-semibold text-[#4A7C59]">
-                  Level 3 · Control Design
+                  Level 3 · Control design
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6E6B63]">
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Tuned Mass Damper</span>
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Transmission Zeros</span>
+                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Tuned mass damper</span>
+                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Transmission zeros</span>
               </div>
             </div>
 
             <div className="font-exam text-[1.02rem] leading-relaxed space-y-2">
               <p>
-                A primary machine base (<KatexMath math="m_1 = 2.0\text{ kg}, k_1 = 18.0\text{ N/m}, c_1 = 0.10" />)
-                suffers severe resonance when driven by an unbalance motor force{' '}
-                <KatexMath math="u(t) = 3\sin(3.0\, t)\text{ N}" /> (notice{' '}
-                <KatexMath math="\sqrt{k_1/m_1} = 3.0\text{ rad/s}" />!). You bolt on an auxiliary
-                absorber mass <KatexMath math="m_2 = 0.5\text{ kg}" /> with near-zero damping{' '}
-                <KatexMath math="c_2 = 0.01" />.
+                A primary mass (<KatexMath math="m_1 = 2.0\text{ kg}, k_1 = 18.0\text{ N/m}, c_1 = 0.10" />)
+                is excited at its uncoupled resonance by{' '}
+                <KatexMath math="u(t) = 3\sin(3.0\, t)\text{ N}" /> (<KatexMath math="\sqrt{k_1/m_1} = 3.0\text{ rad/s}" />).
+                An auxiliary absorber mass <KatexMath math="m_2 = 0.5\text{ kg}" /> with{' '}
+                <KatexMath math="c_2 = 0.01" /> is attached.
               </p>
               <p className="text-sm text-[#6E6B63]">
-                Choose the absorber spring <KatexMath math="k_2" /> to place an anti-resonance zero
-                at <KatexMath math="\omega_z = 3.0\text{ rad/s}" />, and compute the new split
-                resonance frequencies <KatexMath math="\omega_1, \omega_2" />.
+                Select the stiffness <KatexMath math="k_2" /> to place the anti-resonance zero at{' '}
+                <KatexMath math="\omega_z = 3.0\text{ rad/s}" />, and compute the resulting split
+                natural frequencies <KatexMath math="\omega_1, \omega_2" />.
               </p>
             </div>
 
             <div className="space-y-2">
-              <NumericCheck prompt="Required absorber stiffness k₂:" unit="N/m" expected={4.5} />
-              <NumericCheck prompt="Upper split resonance ω₂:" unit="rad/s" expected={3.842} />
+              <NumericCheck prompt="Absorber stiffness k₂:" unit="N/m" expected={4.5} />
+              <NumericCheck prompt="Upper split frequency ω₂:" unit="rad/s" expected={3.842} />
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -510,7 +508,7 @@ export function ProblemsPage() {
                 }
                 className="rounded-md bg-[#4A7C59] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#3B6447]"
               >
-                Watch m₁ Freeze in /lab →
+                Open in Lab →
               </Link>
               <Link
                 to="/systems/coupled-msd/controls?m1=2&m2=0.5&k1=18&k2=4.5&c1=0.1&c2=0.01&out=0"
@@ -527,76 +525,69 @@ export function ProblemsPage() {
                 }
                 className="rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-3 py-1.5 text-xs font-medium text-[#1A1A1A] hover:border-[#1A1A1A]"
               >
-                See Notch in Bode Plot →
+                Open in Controls →
               </Link>
             </div>
 
-            <DeepSection badge="Hint" title="Examine the numerator of G₁(s)" variant="hint">
+            <DeepSection badge="Hint" title="Numerator of G₁(jω)" variant="hint">
               <p className="text-sm">
-                For <KatexMath math="G_1(j\omega) \approx 0" />, the numerator{' '}
-                <KatexMath math="-m_2\omega^2 + k_2" /> must vanish at{' '}
-                <KatexMath math="\omega = 3.0\text{ rad/s}" />. Then solve the undamped quadratic
-                for the split poles.
+                For <KatexMath math="G_1(j\omega) \approx 0" />, the undamped numerator{' '}
+                <KatexMath math="k_2 - m_2\omega^2" /> must vanish at{' '}
+                <KatexMath math="\omega = 3.0\text{ rad/s}" />.
               </p>
             </DeepSection>
 
-            <DeepSection badge="Solution" title="TMD Tuning & Split-Peak Trade-off" variant="solution">
+            <DeepSection badge="Solution" title="Tuning condition and split resonances" variant="solution">
               <KatexMath
                 display
                 math={String.raw`\omega_z = \sqrt{\frac{k_2}{m_2}} = 3.0 \implies k_2 = m_2 \omega_z^2 = 0.5 \times 9 = 4.5\text{ N/m}`}
               />
               <p className="text-sm">
-                At <KatexMath math="\omega = 3.0\text{ rad/s}" />, steady-state amplitude{' '}
-                <KatexMath math="X_2 \approx -\frac{U_0}{k_2} = -\frac{3}{4.5} = -0.667\text{ m}" />{' '}
-                exerts <KatexMath math="k_2 X_2 = -3\text{ N}" /> on <KatexMath math="m_1" />,
-                exactly canceling the disturbance <KatexMath math="+3\text{ N}" />! However, adding
-                a second DOF splits the original <KatexMath math="3.0\text{ rad/s}" /> peak into two
-                neighboring peaks satisfying <KatexMath math="\lambda^2 - 20.25\lambda + 81 = 0" />:
+                At <KatexMath math="\omega = 3.0\text{ rad/s}" />, steady-state response{' '}
+                <KatexMath math="X_2 \approx -U_0/k_2 = -3/4.5 = -0.667\text{ m}" /> produces{' '}
+                <KatexMath math="k_2 X_2 = -3\text{ N}" /> on <KatexMath math="m_1" />, canceling
+                the harmonic excitation <KatexMath math="U_0 = 3\text{ N}" />. The undamped
+                characteristic polynomial <KatexMath math="\lambda^2 - 20.25\lambda + 81 = 0" />{' '}
+                yields the two split frequencies:
               </p>
               <KatexMath
                 display
                 math={String.raw`\omega_1 \approx 2.342\text{ rad/s}, \qquad \omega_2 \approx 3.842\text{ rad/s}`}
               />
-              <p className="text-xs text-[#6E6B63]">
-                Warning for variable-speed machines: if the motor speed drifts from{' '}
-                <KatexMath math="3.0" /> down to <KatexMath math="2.34\text{ rad/s}" />, vibration
-                becomes worse than before — which motivates optimal absorber damping in Problem 6.
-              </p>
             </DeepSection>
           </article>
         )}
 
-        {/* ─── PROBLEM 5 ─── */}
+        {/* Problem 5 */}
         {show('level3') && (
           <article className="rounded-xl border border-[#D8D5CC] bg-white p-6 space-y-4 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
               <div className="flex items-center gap-2.5">
                 <span className="font-code text-xs font-semibold text-[#6E6B63]">PROBLEM 05</span>
                 <span className="rounded-full bg-[#E2ECE5] px-2.5 py-0.5 text-[11px] font-semibold text-[#4A7C59]">
-                  Level 3 · Control Design
+                  Level 3 · Control design
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6E6B63]">
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Nyquist &amp; Routh</span>
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Non-Collocated Control</span>
+                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Nyquist and Routh</span>
+                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Non-collocated control</span>
               </div>
             </div>
 
             <div className="font-exam text-[1.02rem] leading-relaxed space-y-2">
               <p>
-                Consider closing a proportional unity-feedback loop <KatexMath math="u = K(r - y)" />{' '}
-                around the canonical system (<KatexMath math="m_1=1.5, m_2=1.0, k_1=10, k_2=8, c_1=0.35, c_2=0.2" />).
+                A proportional unity-feedback loop <KatexMath math="u = K(r - y)" /> is closed
+                around the plant with <KatexMath math="m_1=1.5, m_2=1.0, k_1=10, k_2=8, c_1=0.35, c_2=0.2" />.
               </p>
               <ol className="list-decimal pl-5 space-y-1 text-sm text-[#6E6B63]">
                 <li>
-                  For collocated feedback (<KatexMath math="y = x_1" />), explain why{' '}
+                  For collocated feedback (<KatexMath math="y = x_1" />), show why{' '}
                   <KatexMath math="\text{GM} = \infty" />.
                 </li>
                 <li>
                   For non-collocated feedback (<KatexMath math="y = x_2" />), find the phase
-                  crossover frequency <KatexMath math="\omega_{pc}" /> where{' '}
-                  <KatexMath math="\angle G_2(j\omega_{pc}) = -180^\circ" />, the Gain Margin at{' '}
-                  <KatexMath math="K = 1" />, and the critical destabilizing gain{' '}
+                  crossover frequency <KatexMath math="\omega_{pc}" />, the gain margin at{' '}
+                  <KatexMath math="K = 1" />, and the critical stability gain{' '}
                   <KatexMath math="K_{\text{crit}}" />.
                 </li>
               </ol>
@@ -624,30 +615,29 @@ export function ProblemsPage() {
                 }
                 className="rounded-md bg-[#1A1A1A] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#333]"
               >
-                Inspect Nyquist &amp; Bode at K=7.5 in /controls →
+                Open in Controls (K=7.5) →
               </Link>
             </div>
 
-            <DeepSection badge="Hint" title="Set Im(G₂(jω)) = 0 or apply Routh–Hurwitz" variant="hint">
+            <DeepSection badge="Hint" title="Routh–Hurwitz criterion for 1 + K G₂(s) = 0" variant="hint">
               <p className="text-sm">
-                For <KatexMath math="1 + K G_2(s) = 0" />, the closed-loop characteristic polynomial
-                is <KatexMath math="a_4 s^4 + a_3 s^3 + a_2 s^2 + (a_1 + K c_2) s + (a_0 + K k_2) = 0" />.
-                Or even faster: open <code className="font-code text-xs">/controls</code> with{' '}
-                <KatexMath math="y = x_2" /> and sweep the Loop Gain <KatexMath math="K" /> slider
-                until Gain Margin reaches <KatexMath math="0.0\text{ dB}" />!
+                Write the closed-loop characteristic polynomial{' '}
+                <KatexMath math="a_4 s^4 + a_3 s^3 + a_2 s^2 + (a_1 + K c_2) s + (a_0 + K k_2) = 0" />{' '}
+                and solve the Routh row condition <KatexMath math="a_3 a_2 A_1 - a_4 A_1^2 - a_3^2 A_0 = 0" />.
               </p>
             </DeepSection>
 
-            <DeepSection badge="Solution" title="Exact Phase Crossover & Routh–Hurwitz Bound" variant="solution">
+            <DeepSection badge="Solution" title="Phase crossover and critical proportional gain" variant="solution">
               <p className="text-sm">
-                <strong>Part 1 (Collocated):</strong> Because <KatexMath math="G_1(s)" /> has two
-                interlaced complex zeros between its two pole pairs, its phase dips toward{' '}
-                <KatexMath math="-180^\circ" /> near <KatexMath math="\omega_1" /> and recovers back
-                up before <KatexMath math="\omega_z" />, never crossing <KatexMath math="-180^\circ" />.
-                Increasing <KatexMath math="K" /> merely stiffens <KatexMath math="k_1 \to k_1 + K" />.
+                <strong>Part 1 (<KatexMath math="y = x_1" />):</strong> Because the complex zeros of{' '}
+                <KatexMath math="G_1(s)" /> interlace its pole pairs, the phase stays strictly above{' '}
+                <KatexMath math="-180^\circ" /> for all finite frequencies, so{' '}
+                <KatexMath math="\text{GM} = \infty" />. Proportional feedback{' '}
+                <KatexMath math="u = -K x_1" /> increases effective ground stiffness to{' '}
+                <KatexMath math="k_1 + K" />.
               </p>
               <p className="text-sm">
-                <strong>Part 2 (Non-Collocated):</strong> Expanding the open-loop denominator{' '}
+                <strong>Part 2 (<KatexMath math="y = x_2" />):</strong> Expanding{' '}
                 <KatexMath math="\Delta(s) = a_4 s^4 + a_3 s^3 + a_2 s^2 + a_1 s + a_0" /> gives:
               </p>
               <KatexMath
@@ -655,11 +645,9 @@ export function ProblemsPage() {
                 math={String.raw`a_4 = 1.5,\quad a_3 = 0.85,\quad a_2 = 30.07,\quad a_1 = 4.80,\quad a_0 = 80.0`}
               />
               <p className="text-sm">
-                With proportional feedback <KatexMath math="u = K(r - x_2)" />, the{' '}
-                <KatexMath math="s^1" /> and <KatexMath math="s^0" /> coefficients become{' '}
-                <KatexMath math="A_1 = 4.80 + 0.2 K" /> and <KatexMath math="A_0 = 80.0 + 8 K" />.
-                From the Routh–Hurwitz marginal stability condition{' '}
-                <KatexMath math="a_3 a_2 A_1 - a_4 A_1^2 - a_3^2 A_0 = 0" />:
+                With <KatexMath math="A_1 = 4.80 + 0.2 K" /> and{' '}
+                <KatexMath math="A_0 = 80.0 + 8 K" />, setting the <KatexMath math="s^1" /> Routh
+                determinant <KatexMath math="a_3 a_2 A_1 - a_4 A_1^2 - a_3^2 A_0 = 0" /> yields:
               </p>
               <KatexMath
                 display
@@ -667,51 +655,50 @@ export function ProblemsPage() {
               />
               <p className="text-sm">
                 At <KatexMath math="K = 1" />, <KatexMath math="|G_2(j\omega_{pc})| = 1 / 7.577 \approx 0.1320" />,
-                giving a Gain Margin of <KatexMath math="20\log_{10}(7.577) \approx 17.59\text{ dB}" />.
-                Any <KatexMath math="K > 7.58" /> pushes the Nyquist curve past <KatexMath math="(-1, 0)" />{' '}
-                and drives the closed-loop poles into the right half-plane!
+                which corresponds to a gain margin of{' '}
+                <KatexMath math="20\log_{10}(7.577) \approx 17.59\text{ dB}" />. For{' '}
+                <KatexMath math="K > 7.577" />, the Nyquist contour encircles{' '}
+                <KatexMath math="(-1, 0)" /> and two poles enter the right half-plane.
               </p>
             </DeepSection>
           </article>
         )}
 
-        {/* ─── PROBLEM 6 ─── */}
+        {/* Problem 6 */}
         {show('level4') && (
           <article className="rounded-xl border border-[#B83A3A]/35 bg-white p-6 space-y-4 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
               <div className="flex items-center gap-2.5">
                 <span className="font-code text-xs font-semibold text-[#B83A3A]">PROBLEM 06</span>
                 <span className="rounded-full bg-[#F4DFDD] px-2.5 py-0.5 text-[11px] font-semibold text-[#B83A3A]">
-                  Level 4 · Challenge
+                  Level 4 · Optimization
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6E6B63]">
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Den Hartog Theorem</span>
-                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">H∞ Minimization</span>
+                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">Den Hartog fixed points</span>
+                <span className="rounded border border-[#D8D5CC] px-2 py-0.5">H∞ minimization</span>
               </div>
             </div>
 
             <div className="font-exam text-[1.02rem] leading-relaxed space-y-2">
               <p>
-                Return to the Tuned Mass Damper of Problem 4 (<KatexMath math="m_1=2.0, k_1=18, c_1=0, m_2=0.5, k_2=4.5" />,
-                so mass ratio <KatexMath math="\mu = m_2/m_1 = 0.25" /> and tuned absorber frequency{' '}
-                <KatexMath math="\omega_z = 3.0\text{ rad/s}" />).
+                Consider the tuned mass damper from Problem 4 (<KatexMath math="m_1=2.0, k_1=18, c_1=0, m_2=0.5, k_2=4.5" />),
+                which has mass ratio <KatexMath math="\mu = m_2/m_1 = 0.25" /> and absorber frequency{' '}
+                <KatexMath math="\omega_z = 3.0\text{ rad/s}" />.
               </p>
               <p className="text-sm text-[#6E6B63]">
-                Notice in <code className="font-code text-xs">/controls</code> that if{' '}
-                <KatexMath math="c_2 \to 0" />, the two split peaks shoot way up; if{' '}
-                <KatexMath math="c_2 \to \infty" />, <KatexMath math="m_2" /> locks rigidly onto{' '}
-                <KatexMath math="m_1" /> and you get one giant peak at{' '}
-                <KatexMath math="\sqrt{k_1/(m_1+m_2)}" />. Using Den Hartog&apos;s equal-peak
-                optimality criterion for <KatexMath math="\mu = 0.25" />, compute the optimal
-                absorber damping ratio <KatexMath math="\zeta_{\text{opt}}" /> and optimal physical
-                damper constant <KatexMath math="c_{2,\text{opt}}" />.
+                As <KatexMath math="c_2 \to 0" />, the two split resonances grow unbounded; as{' '}
+                <KatexMath math="c_2 \to \infty" />, the masses lock together into a single mode at{' '}
+                <KatexMath math="\sqrt{k_1/(m_1 + m_2)}" />. Using Den Hartog&apos;s equal-frequency
+                absorber formula for <KatexMath math="\mu = 0.25" />, compute the optimal damping
+                ratio <KatexMath math="\zeta_{\text{opt}}" /> and optimal damping constant{' '}
+                <KatexMath math="c_{2,\text{opt}}" />.
               </p>
             </div>
 
             <div className="space-y-2">
               <NumericCheck prompt="Optimal absorber damping ratio ζ_opt:" unit="(dimensionless)" expected={0.219} tolAbs={0.01} />
-              <NumericCheck prompt="Optimal physical damping c₂,opt:" unit="N·s/m" expected={0.657} tolAbs={0.02} />
+              <NumericCheck prompt="Optimal damping constant c₂,opt:" unit="N·s/m" expected={0.657} tolAbs={0.02} />
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -730,24 +717,21 @@ export function ProblemsPage() {
                 }
                 className="rounded-md bg-[#B83A3A] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#9E2F2F]"
               >
-                Inspect Equal-Peak Bode at c₂=0.66 →
+                Open in Controls (c₂=0.66) →
               </Link>
             </div>
 
-            <DeepSection badge="Hint" title="Den Hartog fixed-point formula" variant="hint">
+            <DeepSection badge="Hint" title="Den Hartog optimal damping formula" variant="hint">
               <p className="text-sm">
-                For a classically tuned equal-frequency absorber (<KatexMath math="\omega_z = \sqrt{k_1/m_1}" />),
-                Den Hartog&apos;s fixed-point approximation gives{' '}
-                <KatexMath math="\zeta_{\text{opt}} \approx \sqrt{\frac{3\mu}{8(1+\mu)^3}}" /> (and{' '}
-                <KatexMath math="c_2 = 2 \zeta m_2 \omega_z" />). Sweep <KatexMath math="c_2" /> on{' '}
-                <code className="font-code text-xs">/controls</code> between <KatexMath math="0.05" />,{' '}
-                <KatexMath math="0.66" />, and <KatexMath math="4.0" /> to watch the two peaks trade height!
+                For an equal-frequency absorber (<KatexMath math="\omega_z = \sqrt{k_1/m_1}" />),{' '}
+                <KatexMath math="\zeta_{\text{opt}} \approx \sqrt{\frac{3\mu}{8(1+\mu)^3}}" /> and{' '}
+                <KatexMath math="c_2 = 2\zeta m_2 \omega_z" />.
               </p>
             </DeepSection>
 
-            <DeepSection badge="Solution" title="Fixed Points & Minimax H∞ Amplitude Design" variant="solution">
+            <DeepSection badge="Solution" title="Optimal damping and fixed-points theorem" variant="solution">
               <p className="text-sm">
-                For <KatexMath math="\mu = m_2/m_1 = 0.25" />:
+                Substituting <KatexMath math="\mu = m_2/m_1 = 0.25" />:
               </p>
               <KatexMath
                 display
@@ -758,20 +742,22 @@ export function ProblemsPage() {
                 math={String.raw`c_{2,\text{opt}} = 2\,\zeta_{\text{opt}}\, m_2\, \omega_z = 2(0.2191)(0.5)(3.0) \approx 0.657\text{ N}\cdot\text{s/m}`}
               />
               <DeepSection
-                badge="Deeper"
-                title="Why Optimal Absorbers Beat Both Zero and Infinite Damping"
+                badge="Derivation"
+                title="Invariant fixed points of |G₁(jω)|"
                 variant="math"
               >
                 <p className="text-sm">
-                  Plotting <KatexMath math="|G_1(j\omega)|" /> for all values of{' '}
-                  <KatexMath math="c_2 \in [0, \infty)" /> reveals two invariant intersection points
-                  (<em>P</em> and <em>Q</em>) where the magnitude is completely independent of{' '}
-                  <KatexMath math="c_2" />. Because every Bode curve passes through{' '}
-                  <em>P</em> and <em>Q</em>, no damper can push the worst-case peak below the
-                  height of those fixed points. Adjusting <KatexMath math="k_2" /> equalizes{' '}
-                  <em>P</em> and <em>Q</em>; setting <KatexMath math="c_2 = c_{2,\text{opt}}" />{' '}
-                  puts a horizontal tangent right at the fixed points — minimizing{' '}
-                  <KatexMath math="\|G_1\|_\infty" /> across all excitation frequencies!
+                  When <KatexMath math="c_1 = 0" />, expressing <KatexMath math="|G_1(j\omega)|" />{' '}
+                  as <KatexMath math="\sqrt{\frac{A + c_2^2 B}{C + c_2^2 D}}" /> shows that
+                  magnitude becomes independent of <KatexMath math="c_2" /> whenever{' '}
+                  <KatexMath math="A/C = B/D" />. That condition holds at two frequencies (fixed
+                  points <KatexMath math="P" /> and <KatexMath math="Q" />). Because every Bode
+                  curve passes through <KatexMath math="P" /> and <KatexMath math="Q" />, the worst-case
+                  peak <KatexMath math="\|G_1\|_\infty" /> cannot fall below the higher of the two.
+                  Equalizing <KatexMath math="P" /> and <KatexMath math="Q" /> via{' '}
+                  <KatexMath math="k_2" /> and setting a zero slope at the fixed points via{' '}
+                  <KatexMath math="c_{2,\text{opt}}" /> minimizes the <KatexMath math="H_\infty" />{' '}
+                  norm of <KatexMath math="G_1" />.
                 </p>
               </DeepSection>
             </DeepSection>
