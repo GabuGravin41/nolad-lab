@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { PidMsdBlockDiagramSvg } from '../components/BlockDiagramSvg';
+import { KatexMath } from '../components/KatexMath';
+import { ModelEquationsDrawer } from '../components/ModelEquationsDrawer';
 import { PidParameterDock } from '../components/PidParameterDock';
 import { PidSparklineGrid, type PidHistorySample } from '../plots/PidSparklineGrid';
 import { type PidLiveSnapshot, PidMsdStage } from '../renderer/PidMsdStage';
-import { usePidStore } from '../store/usePidStore';
+import { usePidParamsQueryString, usePidStore } from '../store/usePidStore';
 
 type Orientation = 'stacked' | 'side-by-side';
 type FocusedPane = 'none' | 'stage' | 'curves';
@@ -19,8 +22,10 @@ export function PidLabPage() {
   const [inspectorWidth, setInspectorWidth] = useState(350);
   const [focusedPane, setFocusedPane] = useState<FocusedPane>('none');
   const [snap, setSnap] = useState<PidLiveSnapshot | null>(null);
+  const [modelDrawerOpen, setModelDrawerOpen] = useState(false);
 
   const params = usePidStore((s) => s.params);
+  const qs = usePidParamsQueryString();
   const playing = usePidStore((s) => s.playing);
   const speed = usePidStore((s) => s.speed);
   const setPlaying = usePidStore((s) => s.setPlaying);
@@ -204,6 +209,14 @@ export function PidLabPage() {
 
           <button
             type="button"
+            onClick={() => setModelDrawerOpen(true)}
+            className="cursor-pointer rounded border border-[#3B6E8C]/45 bg-[#DFECF2]/70 px-2.5 py-1 text-xs font-medium text-[#3B6E8C] transition-colors hover:border-[#3B6E8C]"
+          >
+            Model &amp; Block Diagram
+          </button>
+
+          <button
+            type="button"
             onClick={copyShareUrl}
             className="cursor-pointer rounded border border-[#D8D5CC] bg-white px-2.5 py-1 text-xs font-medium text-[#1A1A1A] transition-colors hover:border-[#1A1A1A]"
           >
@@ -307,6 +320,49 @@ export function PidLabPage() {
         </div>
         <PidParameterDock compact showSetpointAndDisturbance showPresets />
       </div>
+
+      <ModelEquationsDrawer
+        open={modelDrawerOpen}
+        onClose={() => setModelDrawerOpen(false)}
+        title="1-DOF Mass-Spring-Damper + PID"
+        subtitle="System 02 · Live Model & Block Diagram"
+        modelUrl={`/systems/pid-msd/model?${qs}`}
+        foundations={[
+          { label: '05 · Block Diagrams', to: '/theory/block-diagrams-signal-flow' },
+          { label: '07 · System Type & PID', to: '/theory/feedback-type-pid' },
+          { label: '08 · Routh–Hurwitz', to: '/theory/routh-hurwitz' },
+          { label: '09 · Root Locus', to: '/theory/root-locus' },
+        ]}
+      >
+        <section className="rounded-lg border border-[#D8D5CC] bg-white p-3.5 space-y-2">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6E6B63]">
+            Closed-Loop Plant &amp; PID Law
+          </div>
+          <KatexMath
+            display
+            math={String.raw`${params.m.toFixed(2)}\ddot{x} + ${params.c.toFixed(2)}\dot{x} + ${params.k.toFixed(2)}x = \mathrm{sat}_{${params.uMax.toFixed(0)}}\!\Big(${params.kp.toFixed(1)}(r - x) + ${params.ki.toFixed(1)}\!\int\!(r - x)\,dt - ${params.kd.toFixed(1)}\dot{x}\Big)`}
+          />
+          <div className="font-code text-[11px] text-[#6E6B63]">
+            Routh critical bound: K_i,crit = {(((params.c + params.kd) * (params.k + params.kp)) / params.m).toFixed(2)} N/(m·s)
+          </div>
+        </section>
+
+        <section className="rounded-lg border border-[#D8D5CC] bg-white p-3.5 space-y-2">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6E6B63]">
+            Feedback Control Block Diagram
+          </div>
+          <PidMsdBlockDiagramSvg
+            m={params.m}
+            k={params.k}
+            c={params.c}
+            kp={params.kp}
+            ki={params.ki}
+            kd={params.kd}
+            uMax={params.uMax}
+            antiWindup={params.antiWindup}
+          />
+        </section>
+      </ModelEquationsDrawer>
     </div>
   );
 }

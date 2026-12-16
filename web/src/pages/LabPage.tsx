@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { CoupledMsdBlockDiagramSvg } from '../components/BlockDiagramSvg';
+import { KatexMath } from '../components/KatexMath';
+import { ModelEquationsDrawer } from '../components/ModelEquationsDrawer';
 import { CoupledMsdStage } from '../renderer/CoupledMsdStage';
 import { SparklineGrid, type TelemetrySample } from '../plots/SparklineGrid';
 import { ParameterDock } from '../components/ParameterDock';
-import { useSystemStore } from '../store/useSystemStore';
+import { useParamsQueryString, useSystemStore } from '../store/useSystemStore';
 
 type Orientation = 'stacked' | 'side-by-side';
 type FocusedPane = 'none' | 'stage' | 'curves';
@@ -18,7 +21,16 @@ export function LabPage() {
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [inspectorWidth, setInspectorWidth] = useState(340);
   const [focusedPane, setFocusedPane] = useState<FocusedPane>('none');
+  const [modelDrawerOpen, setModelDrawerOpen] = useState(false);
 
+  const m1 = useSystemStore((s) => s.m1);
+  const m2 = useSystemStore((s) => s.m2);
+  const k1 = useSystemStore((s) => s.k1);
+  const k2 = useSystemStore((s) => s.k2);
+  const c1 = useSystemStore((s) => s.c1);
+  const c2 = useSystemStore((s) => s.c2);
+  const outputIdx = useSystemStore((s) => s.outputIdx);
+  const qs = useParamsQueryString();
   const isPlaying = useSystemStore((s) => s.isPlaying);
   const simSpeed = useSystemStore((s) => s.simSpeed);
   const togglePlaying = useSystemStore((s) => s.togglePlaying);
@@ -196,6 +208,14 @@ export function LabPage() {
 
           <button
             type="button"
+            onClick={() => setModelDrawerOpen(true)}
+            className="rounded border border-[#3B6E8C]/45 bg-[#DFECF2]/70 px-2.5 py-1 text-xs font-medium text-[#3B6E8C] hover:border-[#3B6E8C] transition-colors cursor-pointer"
+          >
+            Model &amp; Block Diagram
+          </button>
+
+          <button
+            type="button"
             onClick={copyShareUrl}
             className="rounded border border-[#D8D5CC] bg-white px-2.5 py-1 text-xs font-medium text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors cursor-pointer"
           >
@@ -298,6 +318,48 @@ export function LabPage() {
         </div>
         <ParameterDock compact showForcing showPresets />
       </div>
+
+      <ModelEquationsDrawer
+        open={modelDrawerOpen}
+        onClose={() => setModelDrawerOpen(false)}
+        title="2-DOF Coupled Mass-Spring-Damper"
+        subtitle="System 01 · Live Model & Block Diagram"
+        modelUrl={`/systems/coupled-msd/model?${qs}`}
+        foundations={[
+          { label: '01 · Euler–Lagrange', to: '/theory/lagrangian-mechanics' },
+          { label: '03 · Normal Modes', to: '/theory/normal-modes-damping' },
+          { label: '05 · Block Diagrams', to: '/theory/block-diagrams-signal-flow' },
+          { label: '10 · Bode & Zeros', to: '/theory/bode-frequency-response' },
+        ]}
+      >
+        <section className="rounded-lg border border-[#D8D5CC] bg-white p-3.5 space-y-2">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6E6B63]">
+            Coupled Equations of Motion
+          </div>
+          <KatexMath
+            display
+            math={String.raw`\begin{aligned}
+              ${m1.toFixed(2)}\ddot{x}_1 + ${(c1 + c2).toFixed(2)}\dot{x}_1 - ${c2.toFixed(2)}\dot{x}_2 + ${(k1 + k2).toFixed(2)}x_1 - ${k2.toFixed(2)}x_2 &= u(t) \\
+              ${m2.toFixed(2)}\ddot{x}_2 - ${c2.toFixed(2)}\dot{x}_1 + ${c2.toFixed(2)}\dot{x}_2 - ${k2.toFixed(2)}x_1 + ${k2.toFixed(2)}x_2 &= 0
+            \end{aligned}`}
+          />
+        </section>
+
+        <section className="rounded-lg border border-[#D8D5CC] bg-white p-3.5 space-y-2">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6E6B63]">
+            Laplace Signal-Flow Block Diagram
+          </div>
+          <CoupledMsdBlockDiagramSvg
+            m1={m1}
+            m2={m2}
+            k1={k1}
+            k2={k2}
+            c1={c1}
+            c2={c2}
+            outputIdx={outputIdx}
+          />
+        </section>
+      </ModelEquationsDrawer>
     </div>
   );
 }

@@ -148,10 +148,10 @@ export function ControlsPage() {
             ← Back to /lab
           </Link>
           <Link
-            to={`/systems/coupled-msd/theory?${qs}`}
+            to={`/systems/coupled-msd/model?${qs}`}
             className="rounded-md border border-[#D8D5CC] bg-white px-3 py-1.5 font-medium text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
           >
-            Theory →
+            Model &amp; Equations →
           </Link>
           <Link
             to={`/systems/coupled-msd/problems?${qs}`}

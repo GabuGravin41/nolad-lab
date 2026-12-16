@@ -198,10 +198,10 @@ export function PidControlsPage() {
             ← Back to /lab
           </Link>
           <Link
-            to={`/systems/pid-msd/theory?${qs}`}
+            to={`/systems/pid-msd/model?${qs}`}
             className="rounded-md border border-[#D8D5CC] bg-white px-3 py-1.5 font-medium text-[#1A1A1A] transition-colors hover:border-[#1A1A1A]"
           >
-            Theory →
+            Model &amp; Equations →
           </Link>
         </div>
       </div>

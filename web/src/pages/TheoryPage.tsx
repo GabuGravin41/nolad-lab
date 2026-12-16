@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CoupledMsdBlockDiagramSvg } from '../components/BlockDiagramSvg';
 import {
   DeepPlaceKeeper,
   DeepSection,
@@ -27,6 +28,7 @@ export function TheoryPage() {
   const k2 = useSystemStore((s) => s.k2);
   const c1 = useSystemStore((s) => s.c1);
   const c2 = useSystemStore((s) => s.c2);
+  const outputIdx = useSystemStore((s) => s.outputIdx);
   const applyPreset = useSystemStore((s) => s.applyPreset);
   const qs = useParamsQueryString();
 
@@ -114,7 +116,7 @@ export function TheoryPage() {
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#D8D5CC] pb-4">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-[#6E6B63]">
-            System 01 · Theory
+            System 01 · Specific Model &amp; Equations
           </p>
           <h1 className="font-exam text-2xl font-semibold text-[#1A1A1A] sm:text-3xl">
             Two-degree-of-freedom mass-spring-damper
@@ -127,7 +129,7 @@ export function TheoryPage() {
             to={`/systems/coupled-msd/problems?${qs}`}
             className="rounded-md bg-[#1A1A1A] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#333] transition-colors"
           >
-            Problems (6) →
+            Problems (10) →
           </Link>
         </div>
       </div>
@@ -696,6 +698,66 @@ export function TheoryPage() {
         </DeepSection>
       </section>
 
+      {/* Live Parameter-Reactive Block Diagram & Signal Flow */}
+      <section className="rounded-xl border border-[#D8D5CC] bg-white p-6 space-y-3 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="font-code text-[11px] font-semibold uppercase tracking-wider text-[#3B6E8C]">
+              Signal-Flow Structure
+            </span>
+            <h2 className="font-exam text-xl font-semibold text-[#1A1A1A]">
+              Live Coupled Block Diagram
+            </h2>
+          </div>
+          <Link
+            to="/theory/block-diagrams-signal-flow"
+            className="text-xs font-medium text-[#3B6E8C] underline underline-offset-2"
+          >
+            General Block Diagram Theory →
+          </Link>
+        </div>
+        <p className="text-xs leading-relaxed text-[#6E6B63]">
+          Applying Laplace transforms to the coupled equations reveals how external force{' '}
+          <KatexMath math="U(s)" /> drives mass <KatexMath math="m_1" /> while reaction force{' '}
+          <KatexMath math="(c_2 s + k_2)X_2(s)" /> feeds back from secondary absorber{' '}
+          <KatexMath math="m_2" /> into the primary summing junction.
+        </p>
+        <CoupledMsdBlockDiagramSvg
+          m1={m1}
+          m2={m2}
+          k1={k1}
+          k2={k2}
+          c1={c1}
+          c2={c2}
+          outputIdx={outputIdx}
+        />
+      </section>
+
+      {/* Foundations used by this model */}
+      <section className="rounded-xl border border-[#D8D5CC] bg-white p-5 space-y-3">
+        <h2 className="font-exam text-base font-semibold text-[#1A1A1A]">
+          General Theory Foundations Used by System 01
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {[
+            { label: '01 · Euler–Lagrange', to: '/theory/lagrangian-mechanics' },
+            { label: '02 · State-Space Matrices', to: '/theory/state-space-linearization' },
+            { label: '03 · Normal Modes & Caughey', to: '/theory/normal-modes-damping' },
+            { label: '05 · Block Diagrams & Mason', to: '/theory/block-diagrams-signal-flow' },
+            { label: '10 · Bode & Anti-Resonance', to: '/theory/bode-frequency-response' },
+            { label: '12 · Kalman Controllability', to: '/theory/controllability-observability' },
+          ].map((f) => (
+            <Link
+              key={f.to}
+              to={f.to}
+              className="rounded border border-[#D8D5CC] bg-[#F8F7F2] px-3 py-1.5 text-xs font-medium text-[#1A1A1A] hover:border-[#1A1A1A]"
+            >
+              {f.label} →
+            </Link>
+          ))}
+        </div>
+      </section>
+
       {/* References & Next */}
       <section className="rounded-xl border border-[#D8D5CC] bg-[#EFECE4]/50 p-5 space-y-3">
         <h2 className="font-exam text-base font-semibold text-[#1A1A1A]">References</h2>
@@ -707,13 +769,13 @@ export function TheoryPage() {
         </ul>
         <div className="pt-2 border-t border-[#D8D5CC] flex items-center justify-between">
           <span className="text-xs text-[#6E6B63]">
-            Six worked undergraduate problems with numeric checks are in the Problems section.
+            Ten worked problems with numeric self-checks are in the Problems section.
           </span>
           <Link
             to={`/systems/coupled-msd/problems?${qs}`}
             className="rounded-md bg-[#1A1A1A] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#333] transition-colors"
           >
-            Open Problems (6) →
+            Open Problems (10) →
           </Link>
         </div>
       </section>

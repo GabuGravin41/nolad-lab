@@ -65,10 +65,10 @@ export function CatalogPage() {
               Open System 02 PID →
             </Link>
             <Link
-              to={`/systems/pid-msd/controls?${pidQs}`}
-              className="rounded-md border border-[#D8D5CC] bg-[#F8F7F2] px-4 py-2 text-sm font-medium text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
+              to="/theory"
+              className="rounded-md border border-[#3B6E8C] bg-[#DFECF2]/70 px-4 py-2 text-sm font-medium text-[#3B6E8C] hover:bg-[#DFECF2] transition-colors"
             >
-              Root Locus &amp; Bode
+              General Theory (12 Modules) →
             </Link>
             <Link
               to={`/systems/coupled-msd/problems?${qs}`}
@@ -133,10 +133,10 @@ export function CatalogPage() {
                 Controls
               </Link>
               <Link
-                to={`/systems/coupled-msd/theory?${qs}`}
+                to={`/systems/coupled-msd/model?${qs}`}
                 className="rounded border border-[#D8D5CC] bg-[#F8F7F2] py-1.5 text-[#1A1A1A] hover:border-[#1A1A1A]"
               >
-                Theory
+                Model
               </Link>
               <Link
                 to={`/systems/coupled-msd/problems?${qs}`}
@@ -190,10 +190,10 @@ export function CatalogPage() {
                 Controls
               </Link>
               <Link
-                to={`/systems/pid-msd/theory?${pidQs}`}
+                to={`/systems/pid-msd/model?${pidQs}`}
                 className="rounded border border-[#D8D5CC] bg-[#F8F7F2] py-1.5 text-[#1A1A1A] hover:border-[#1A1A1A]"
               >
-                Theory
+                Model
               </Link>
               <Link
                 to={`/systems/pid-msd/problems?${pidQs}`}

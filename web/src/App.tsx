@@ -10,6 +10,8 @@ import { PidTheoryPage } from './pages/PidTheoryPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { ProblemsPage } from './pages/ProblemsPage';
 import { TermsPage } from './pages/TermsPage';
+import { TheoryArticlePage } from './pages/TheoryArticlePage';
+import { TheoryIndexPage } from './pages/TheoryIndexPage';
 import { TheoryPage } from './pages/TheoryPage';
 
 export function App() {
@@ -20,16 +22,28 @@ export function App() {
           <Route path="/" element={<CatalogPage />} />
           <Route path="/systems" element={<CatalogPage />} />
 
+          {/* Global General Theory Curriculum (Nolad Foundations model) */}
+          <Route path="/theory" element={<TheoryIndexPage />} />
+          <Route path="/theory/:topicId" element={<TheoryArticlePage />} />
+
           {/* System 01: 2-DOF Coupled MSD */}
           <Route path="/systems/coupled-msd/lab" element={<LabPage />} />
           <Route path="/systems/coupled-msd/controls" element={<ControlsPage />} />
-          <Route path="/systems/coupled-msd/theory" element={<TheoryPage />} />
+          <Route path="/systems/coupled-msd/model" element={<TheoryPage />} />
+          <Route
+            path="/systems/coupled-msd/theory"
+            element={<Navigate to="/systems/coupled-msd/model" replace />}
+          />
           <Route path="/systems/coupled-msd/problems" element={<ProblemsPage />} />
 
           {/* System 02: 1-DOF MSD + PID + Root Locus */}
           <Route path="/systems/pid-msd/lab" element={<PidLabPage />} />
           <Route path="/systems/pid-msd/controls" element={<PidControlsPage />} />
-          <Route path="/systems/pid-msd/theory" element={<PidTheoryPage />} />
+          <Route path="/systems/pid-msd/model" element={<PidTheoryPage />} />
+          <Route
+            path="/systems/pid-msd/theory"
+            element={<Navigate to="/systems/pid-msd/model" replace />}
+          />
           <Route path="/systems/pid-msd/problems" element={<PidProblemsPage />} />
 
           {/* Legal & Governance */}

@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  OdeToIntegratorDiagramSvg,
+  PidMsdBlockDiagramSvg,
+} from '../components/BlockDiagramSvg';
+import {
   DeepPlaceKeeper,
   DeepSection,
   DepthControls,
@@ -51,14 +55,14 @@ export function PidTheoryPage() {
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#D8D5CC] pb-4">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-[#6E6B63]">
-            System 02 · Theory
+            System 02 · Specific Model &amp; Equations
           </p>
           <h1 className="font-exam text-2xl font-semibold text-[#1A1A1A] sm:text-3xl">
             1-DOF Mass-Spring-Damper under PID Feedback
           </h1>
           <p className="mt-1 text-sm text-[#6E6B63]">
-            Transfer functions, system type and error constants, third-order Routh stability bounds,
-            Evans root locus construction, and anti-windup saturation handling.
+            Specific closed-loop equations, parameter-reactive PID block diagram, integrator
+            signal-flow conversion, and live closed-loop poles.
           </p>
         </div>
         <DepthControls />
@@ -233,7 +237,67 @@ export function PidTheoryPage() {
         </p>
       </DeepSection>
 
-      {/* References & Actions */}
+      {/* References & Foundations */}
+      <section className="rounded-xl border border-[#D8D5CC] bg-white p-5 space-y-4 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="font-code text-[11px] font-semibold uppercase tracking-wider text-[#3B6E8C]">
+              Signal-Flow Architecture
+            </span>
+            <h2 className="font-exam text-xl font-semibold text-[#1A1A1A]">
+              Live Closed-Loop &amp; Integrator Block Diagrams
+            </h2>
+          </div>
+          <Link
+            to="/theory/block-diagrams-signal-flow"
+            className="text-xs font-medium text-[#3B6E8C] underline underline-offset-2"
+          >
+            Block Diagram Rules →
+          </Link>
+        </div>
+        <PidMsdBlockDiagramSvg
+          m={params.m}
+          k={params.k}
+          c={params.c}
+          kp={params.kp}
+          ki={params.ki}
+          kd={params.kd}
+          uMax={params.uMax}
+          antiWindup={params.antiWindup}
+        />
+        <div className="pt-1 space-y-1.5">
+          <div className="text-xs font-medium text-[#6E6B63]">
+            All-integrator realization of the underlying second-order plant{' '}
+            <KatexMath math="m\ddot{x} + c\dot{x} + kx = u" />:
+          </div>
+          <OdeToIntegratorDiagramSvg />
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-[#D8D5CC] bg-white p-5 space-y-3">
+        <h2 className="font-exam text-base font-semibold text-[#1A1A1A]">
+          General Theory Foundations Used by System 02
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {[
+            { label: '05 · Block Diagrams & Mason', to: '/theory/block-diagrams-signal-flow' },
+            { label: '06 · Second-Order Transients', to: '/theory/second-order-transients' },
+            { label: '07 · System Type & PID Control', to: '/theory/feedback-type-pid' },
+            { label: '08 · Routh–Hurwitz Criterion', to: '/theory/routh-hurwitz' },
+            { label: '09 · Evans Root Locus', to: '/theory/root-locus' },
+            { label: '11 · Nyquist & M-Circles', to: '/theory/nyquist-margins' },
+          ].map((f) => (
+            <Link
+              key={f.to}
+              to={f.to}
+              className="rounded border border-[#D8D5CC] bg-[#F8F7F2] px-3 py-1.5 text-xs font-medium text-[#1A1A1A] hover:border-[#1A1A1A]"
+            >
+              {f.label} →
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#D8D5CC] bg-[#EFECE4]/60 p-4 text-xs text-[#6E6B63]">
         <div>
           <span className="font-semibold text-[#1A1A1A]">Standard References:</span> Ogata,{' '}
@@ -248,10 +312,10 @@ export function PidTheoryPage() {
             Open Lab →
           </Link>
           <Link
-            to={`/systems/pid-msd/controls?${qs}`}
+            to={`/systems/pid-msd/problems?${qs}`}
             className="rounded border border-[#D8D5CC] bg-white px-3 py-1.5 font-medium text-[#1A1A1A] hover:border-[#1A1A1A]"
           >
-            Controls &amp; Root Locus →
+            Problems (6) →
           </Link>
         </div>
       </div>

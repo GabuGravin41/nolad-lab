@@ -29,10 +29,11 @@ interface LayoutProps {
 
 export function Layout({ children }: LayoutProps) {
   const location = useLocation();
-  const sysMatch = location.pathname.match(/^\/systems\/([^/]+)\/(lab|controls|theory|problems)/);
+  const sysMatch = location.pathname.match(/^\/systems\/([^/]+)\/(lab|controls|model|problems)/);
   const activeSystemId = sysMatch?.[1] ?? 'coupled-msd';
   const activeTab = sysMatch?.[2] ?? null;
   const isLabWorkbench = activeTab === 'lab';
+  const isTheoryRoute = location.pathname === '/theory' || location.pathname.startsWith('/theory/');
 
   useUrlParamSync(activeSystemId === 'coupled-msd' && activeTab !== null);
   usePidUrlParamSync(activeSystemId === 'pid-msd' && activeTab !== null);
@@ -41,10 +42,13 @@ export function Layout({ children }: LayoutProps) {
   const pidQs = usePidParamsQueryString();
   const activeQueryString = activeSystemId === 'pid-msd' ? pidQs : coupledQs;
 
+  const activeSystemLabel =
+    activeSystemId === 'pid-msd' ? '02 · PID MSD' : '01 · Coupled MSD';
+
   const subTabs = [
     { id: 'lab', label: 'Lab', to: `/systems/${activeSystemId}/lab?${activeQueryString}` },
     { id: 'controls', label: 'Controls', to: `/systems/${activeSystemId}/controls?${activeQueryString}` },
-    { id: 'theory', label: 'Theory', to: `/systems/${activeSystemId}/theory?${activeQueryString}` },
+    { id: 'model', label: 'Model', to: `/systems/${activeSystemId}/model?${activeQueryString}` },
     { id: 'problems', label: 'Problems', to: `/systems/${activeSystemId}/problems?${activeQueryString}` },
   ];
 
@@ -66,10 +70,10 @@ export function Layout({ children }: LayoutProps) {
             <NoladLogo />
           </Link>
 
-          <nav className="flex items-center gap-1 ml-2" aria-label="Primary">
+          <nav className="flex items-center gap-1 ml-2 overflow-x-auto" aria-label="Primary">
             <Link
               to="/systems"
-              className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
+              className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors shrink-0 ${
                 location.pathname === '/' || location.pathname === '/systems'
                   ? 'bg-[#EFECE4] text-[#1A1A1A]'
                   : 'text-[#6E6B63] hover:bg-[#EFECE4]/70 hover:text-[#1A1A1A]'
@@ -78,24 +82,41 @@ export function Layout({ children }: LayoutProps) {
               Systems
             </Link>
 
-            <span className="mx-1 text-[#D8D5CC] select-none">|</span>
+            <Link
+              to="/theory"
+              className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors shrink-0 ${
+                isTheoryRoute
+                  ? 'bg-[#1A1A1A] text-[#F8F7F2]'
+                  : 'text-[#6E6B63] hover:bg-[#EFECE4]/70 hover:text-[#1A1A1A]'
+              }`}
+            >
+              Theory
+            </Link>
 
-            {subTabs.map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <Link
-                  key={tab.id}
-                  to={tab.to}
-                  className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-[#1A1A1A] text-[#F8F7F2]'
-                      : 'text-[#6E6B63] hover:bg-[#EFECE4] hover:text-[#1A1A1A]'
-                  }`}
-                >
-                  {tab.label}
-                </Link>
-              );
-            })}
+            {activeTab && (
+              <>
+                <span className="mx-1 text-[#D8D5CC] select-none">|</span>
+                <span className="hidden rounded border border-[#D8D5CC] bg-white px-2 py-0.5 font-code text-[11px] font-medium text-[#6E6B63] sm:inline-block shrink-0 mr-1">
+                  {activeSystemLabel}
+                </span>
+                {subTabs.map((tab) => {
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <Link
+                      key={tab.id}
+                      to={tab.to}
+                      className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors shrink-0 ${
+                        isActive
+                          ? 'bg-[#1A1A1A] text-[#F8F7F2]'
+                          : 'text-[#6E6B63] hover:bg-[#EFECE4] hover:text-[#1A1A1A]'
+                      }`}
+                    >
+                      {tab.label}
+                    </Link>
+                  );
+                })}
+              </>
+            )}
           </nav>
 
           <div className="ml-auto hidden items-center gap-4 text-xs text-[#6E6B63] md:flex">
@@ -156,6 +177,9 @@ export function Layout({ children }: LayoutProps) {
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               <Link to="/systems" className="hover:text-[#1A1A1A]">
                 Catalog
+              </Link>
+              <Link to="/theory" className="hover:text-[#1A1A1A]">
+                General Theory
               </Link>
               <Link to={`/systems/coupled-msd/lab?${coupledQs}`} className="hover:text-[#1A1A1A]">
                 System 01 · Coupled MSD
