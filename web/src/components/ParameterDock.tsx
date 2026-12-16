@@ -53,11 +53,13 @@ export function SliderRow({
 interface ParameterDockProps {
   showForcing?: boolean;
   showPresets?: boolean;
+  compact?: boolean;
 }
 
 export function ParameterDock({
   showForcing = true,
   showPresets = true,
+  compact = false,
 }: ParameterDockProps) {
   const m1 = useSystemStore((s) => s.m1);
   const m2 = useSystemStore((s) => s.m2);
@@ -83,9 +85,13 @@ export function ParameterDock({
   const update = (key: keyof SystemParams) => (val: number) => setParam(key, val);
 
   return (
-    <div className="space-y-4">
+    <div className={compact ? 'space-y-2.5' : 'space-y-4'}>
       {showPresets && (
-        <section className="rounded-lg border border-[#D8D5CC] bg-[#EFECE4]/55 p-4 space-y-2.5">
+        <section
+          className={`rounded-lg border border-[#D8D5CC] bg-[#EFECE4]/55 ${
+            compact ? 'p-2.5 space-y-1.5' : 'p-4 space-y-2.5'
+          }`}
+        >
           <div className="flex items-center justify-between">
             <h2 className="font-exam text-sm font-semibold text-[#1A1A1A]">
               Canonical Regimes
@@ -99,7 +105,9 @@ export function ParameterDock({
                 type="button"
                 title={preset.description}
                 onClick={() => applyPreset(preset)}
-                className="rounded-md border border-[#D8D5CC] bg-white px-2.5 py-1 text-xs font-medium text-[#1A1A1A] hover:border-[#1A1A1A] hover:bg-[#F8F7F2] transition-colors cursor-pointer"
+                className={`rounded-md border border-[#D8D5CC] bg-white font-medium text-[#1A1A1A] hover:border-[#1A1A1A] hover:bg-[#F8F7F2] transition-colors cursor-pointer ${
+                  compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
+                }`}
               >
                 {preset.label}
               </button>
@@ -108,15 +116,29 @@ export function ParameterDock({
         </section>
       )}
 
-      <section className="rounded-lg border border-[#D8D5CC] bg-white p-4 space-y-3.5">
-        <div className="flex items-center justify-between border-b border-[#EFECE4] pb-2">
+      <section
+        className={`rounded-lg border border-[#D8D5CC] bg-white ${
+          compact ? 'p-2.5 space-y-2' : 'p-4 space-y-3.5'
+        }`}
+      >
+        <div
+          className={`flex items-center justify-between border-b border-[#EFECE4] ${
+            compact ? 'pb-1.5' : 'pb-2'
+          }`}
+        >
           <h2 className="font-exam text-sm font-semibold text-[#1A1A1A]">
             Physical Parameters
           </h2>
           <span className="font-code text-[11px] text-[#6E6B63]">SI Units</span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+        <div
+          className={
+            compact
+              ? 'grid grid-cols-2 gap-x-3.5 gap-y-2'
+              : 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1'
+          }
+        >
           <SliderRow
             labelTex="m_1"
             value={m1}
@@ -181,8 +203,16 @@ export function ParameterDock({
       </section>
 
       {showForcing && (
-        <section className="rounded-lg border border-[#D8D5CC] bg-white p-4 space-y-3">
-          <div className="flex items-center justify-between border-b border-[#EFECE4] pb-2">
+        <section
+          className={`rounded-lg border border-[#D8D5CC] bg-white ${
+            compact ? 'p-2.5 space-y-2' : 'p-4 space-y-3'
+          }`}
+        >
+          <div
+            className={`flex items-center justify-between border-b border-[#EFECE4] ${
+              compact ? 'pb-1.5' : 'pb-2'
+            }`}
+          >
             <h2 className="font-exam text-sm font-semibold text-[#1A1A1A]">
               External Excitation <KatexMath math="u(t)" />
             </h2>
@@ -213,20 +243,26 @@ export function ParameterDock({
           </div>
 
           {forcingMode !== 'none' && (
-            <div className="space-y-3 pt-1">
-              <SliderRow
-                labelTex="A"
-                value={forcingAmp}
-                min={0.5}
-                max={12.0}
-                step={0.5}
-                unit="N"
-                accent="#B83A3A"
-                onChange={update('forcingAmp')}
-              />
+            <div className={compact ? 'space-y-2 pt-0.5' : 'space-y-3 pt-1'}>
+              <div
+                className={
+                  compact && forcingMode === 'sine'
+                    ? 'grid grid-cols-2 gap-x-3.5 gap-y-2'
+                    : 'space-y-3'
+                }
+              >
+                <SliderRow
+                  labelTex="A"
+                  value={forcingAmp}
+                  min={0.5}
+                  max={12.0}
+                  step={0.5}
+                  unit="N"
+                  accent="#B83A3A"
+                  onChange={update('forcingAmp')}
+                />
 
-              {forcingMode === 'sine' && (
-                <>
+                {forcingMode === 'sine' && (
                   <SliderRow
                     labelTex="\omega"
                     value={forcingFreq}
@@ -237,31 +273,34 @@ export function ParameterDock({
                     accent="#B83A3A"
                     onChange={update('forcingFreq')}
                   />
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    <span className="text-[11px] text-[#6E6B63]">Snap ω:</span>
-                    <button
-                      type="button"
-                      onClick={() => setParam('forcingFreq', Number(wMode1.toFixed(3)))}
-                      className="rounded border border-[#D8D5CC] bg-[#F8F7F2] px-2 py-0.5 font-code text-[11px] hover:border-[#B83A3A] cursor-pointer"
-                    >
-                      ω₁ = {wMode1.toFixed(2)}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setParam('forcingFreq', Number(antiResFreq.toFixed(3)))}
-                      className="rounded border border-[#4A7C59]/50 bg-[#E2ECE5]/60 px-2 py-0.5 font-code text-[11px] text-[#1A1A1A] hover:border-[#4A7C59] cursor-pointer"
-                    >
-                      ω_anti = {antiResFreq.toFixed(2)}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setParam('forcingFreq', Number(wMode2.toFixed(3)))}
-                      className="rounded border border-[#D8D5CC] bg-[#F8F7F2] px-2 py-0.5 font-code text-[11px] hover:border-[#3B6E8C] cursor-pointer"
-                    >
-                      ω₂ = {wMode2.toFixed(2)}
-                    </button>
-                  </div>
-                </>
+                )}
+              </div>
+
+              {forcingMode === 'sine' && (
+                <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                  <span className="text-[11px] text-[#6E6B63]">Snap ω:</span>
+                  <button
+                    type="button"
+                    onClick={() => setParam('forcingFreq', Number(wMode1.toFixed(3)))}
+                    className="rounded border border-[#D8D5CC] bg-[#F8F7F2] px-1.5 py-0.5 font-code text-[10.5px] hover:border-[#B83A3A] cursor-pointer"
+                  >
+                    ω₁={wMode1.toFixed(2)}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setParam('forcingFreq', Number(antiResFreq.toFixed(3)))}
+                    className="rounded border border-[#4A7C59]/50 bg-[#E2ECE5]/60 px-1.5 py-0.5 font-code text-[10.5px] text-[#1A1A1A] hover:border-[#4A7C59] cursor-pointer"
+                  >
+                    ω_z={antiResFreq.toFixed(2)}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setParam('forcingFreq', Number(wMode2.toFixed(3)))}
+                    className="rounded border border-[#D8D5CC] bg-[#F8F7F2] px-1.5 py-0.5 font-code text-[10.5px] hover:border-[#3B6E8C] cursor-pointer"
+                  >
+                    ω₂={wMode2.toFixed(2)}
+                  </button>
+                </div>
               )}
             </div>
           )}

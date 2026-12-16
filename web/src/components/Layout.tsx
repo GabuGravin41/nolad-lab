@@ -31,6 +31,7 @@ export function Layout({ children }: LayoutProps) {
   const sysMatch = location.pathname.match(/^\/systems\/([^/]+)\/(lab|controls|theory)/);
   const activeSystemId = sysMatch?.[1] ?? 'coupled-msd';
   const activeTab = sysMatch?.[2] ?? null;
+  const isLabWorkbench = activeTab === 'lab';
 
   const subTabs = [
     { id: 'lab', label: 'Lab', to: `/systems/${activeSystemId}/lab?${queryString}` },
@@ -39,9 +40,19 @@ export function Layout({ children }: LayoutProps) {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F7F2] text-[#1A1A1A]">
-      <header className="sticky top-0 z-40 border-b border-[#D8D5CC] bg-[#F8F7F2]/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:px-6">
+    <div
+      className={
+        isLabWorkbench
+          ? 'min-h-screen lg:h-dvh lg:overflow-hidden flex flex-col bg-[#F8F7F2] text-[#1A1A1A]'
+          : 'min-h-screen flex flex-col bg-[#F8F7F2] text-[#1A1A1A]'
+      }
+    >
+      <header className="sticky top-0 z-40 shrink-0 border-b border-[#D8D5CC] bg-[#F8F7F2]/90 backdrop-blur">
+        <div
+          className={`mx-auto flex h-12 items-center gap-4 px-4 sm:px-6 ${
+            isLabWorkbench ? 'max-w-[1600px]' : 'max-w-7xl'
+          }`}
+        >
           <Link to="/systems" className="no-underline shrink-0" aria-label="Nolad Lab Systems">
             <NoladLogo />
           </Link>
@@ -99,11 +110,21 @@ export function Layout({ children }: LayoutProps) {
         </div>
       </header>
 
-      <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
+      <main
+        className={
+          isLabWorkbench
+            ? 'flex-1 min-h-0 flex flex-col w-full max-w-[1600px] mx-auto px-3 py-2.5 lg:overflow-hidden'
+            : 'flex-1 mx-auto w-full max-w-7xl px-4 py-6 sm:px-6'
+        }
+      >
         {children}
       </main>
 
-      <footer className="mt-16 border-t border-[#D8D5CC] bg-[#EFECE4]/65">
+      <footer
+        className={`mt-16 border-t border-[#D8D5CC] bg-[#EFECE4]/65 ${
+          isLabWorkbench ? 'lg:hidden' : ''
+        }`}
+      >
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 text-xs text-[#6E6B63] sm:px-6 md:grid-cols-3">
           <div className="space-y-1.5">
             <NoladLogo />

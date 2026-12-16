@@ -15,11 +15,17 @@ import type { TelemetrySample } from '../plots/SparklineGrid';
 
 interface CoupledMsdStageProps {
   historyRef: React.MutableRefObject<TelemetrySample[]>;
+  isExpanded?: boolean;
+  onToggleExpand?: () => void;
 }
 
 const MAX_HISTORY = 260;
 
-export function CoupledMsdStage({ historyRef }: CoupledMsdStageProps) {
+export function CoupledMsdStage({
+  historyRef,
+  isExpanded = false,
+  onToggleExpand,
+}: CoupledMsdStageProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<CoupledMsdEngine | null>(null);
@@ -103,8 +109,8 @@ export function CoupledMsdStage({ historyRef }: CoupledMsdStageProps) {
       const rect = entries[0]?.contentRect;
       if (!rect) return;
       sizeRef.current = {
-        width: Math.max(320, Math.floor(rect.width)),
-        height: 316,
+        width: Math.max(220, Math.floor(rect.width)),
+        height: Math.max(96, Math.floor(rect.height)),
       };
     });
     observer.observe(el);
@@ -278,19 +284,22 @@ export function CoupledMsdStage({ historyRef }: CoupledMsdStageProps) {
             }
             ctx.stroke();
 
-            // Layout metrics
-            const wallX = Math.max(46, width * 0.09);
-            const railY = height * 0.68;
-            const massW = Math.min(64, Math.max(48, width * 0.095));
-            const massH = 54;
-            const massY = railY - massH - 6; // 6px wheel clearance
-            const pxPerMeter = Math.min(125, Math.max(65, width * 0.165));
+            // Adaptive layout metrics for any pane height/width
+            const wallX = Math.max(34, width * 0.085);
+            const massH = Math.min(60, Math.max(28, height * 0.24));
+            const massW = Math.min(66, Math.max(36, Math.min(width * 0.1, massH * 1.18)));
+            const railY = Math.min(height - 20, Math.max(massH + 40, height * 0.68));
+            const wheelR = Math.max(2.2, Math.min(3.2, massH * 0.06));
+            const massY = railY - massH - wheelR * 2;
+            const wallTop = Math.max(10, railY - Math.max(massH * 2.05, 64));
+            const elemW = Math.min(14, Math.max(8, massH * 0.24));
+            const pxPerMeter = Math.min(125, Math.max(48, width * 0.165));
 
             const eq1X = wallX + (width - wallX) * 0.34;
             const eq2X = wallX + (width - wallX) * 0.69;
 
-            const disp1Px = Math.max(-eq1X + wallX + 26, Math.min(width * 0.24, stateArr[1] * pxPerMeter));
-            const disp2Px = Math.max(-eq2X + wallX + massW + 44, Math.min(width - eq2X - massW - 22, stateArr[3] * pxPerMeter));
+            const disp1Px = Math.max(-eq1X + wallX + 20, Math.min(width * 0.24, stateArr[1] * pxPerMeter));
+            const disp2Px = Math.max(-eq2X + wallX + massW + 34, Math.min(width - eq2X - massW - 18, stateArr[3] * pxPerMeter));
 
             const m1X = eq1X + disp1Px - massW * 0.5;
             const m2X = eq2X + disp2Px - massW * 0.5;
@@ -307,22 +316,23 @@ export function CoupledMsdStage({ historyRef }: CoupledMsdStageProps) {
             };
 
             // Dashed equilibrium lines
+            const eqTop = Math.max(6, massY - Math.min(34, massH * 0.62));
             ctx.save();
             ctx.setLineDash([4, 4]);
             ctx.strokeStyle = PAPER_TOKENS.faint;
             ctx.lineWidth = 1.0;
             ctx.beginPath();
-            ctx.moveTo(eq1X, massY - 38);
-            ctx.lineTo(eq1X, railY + 12);
-            ctx.moveTo(eq2X, massY - 38);
-            ctx.lineTo(eq2X, railY + 12);
+            ctx.moveTo(eq1X, eqTop);
+            ctx.lineTo(eq1X, railY + 10);
+            ctx.moveTo(eq2X, eqTop);
+            ctx.lineTo(eq2X, railY + 10);
             ctx.stroke();
             ctx.restore();
 
             // Fixed left wall and bottom rail
             drawGround(
               ctx,
-              { x: wallX, y: railY - 126 },
+              { x: wallX, y: wallTop },
               { x: wallX, y: railY },
               'left',
               PAPER_TOKENS.ink,
@@ -330,7 +340,7 @@ export function CoupledMsdStage({ historyRef }: CoupledMsdStageProps) {
             drawGround(
               ctx,
               { x: wallX, y: railY },
-              { x: width - 26, y: railY },
+              { x: width - 20, y: railY },
               'bottom',
               PAPER_TOKENS.ink,
             );
@@ -343,26 +353,28 @@ export function CoupledMsdStage({ historyRef }: CoupledMsdStageProps) {
               { x: wallX, y: k1Y },
               { x: m1X, y: k1Y },
               9,
-              14,
+              elemW,
               PAPER_TOKENS.ink,
             );
             drawDamper(
               ctx,
               { x: wallX, y: c1Y },
               { x: m1X, y: c1Y },
-              13,
+              elemW * 0.92,
               PAPER_TOKENS.sage,
             );
 
             // Labels for k1, c1
+            const labelFontPx = massH < 36 ? 12 : 14;
+            const labelGap = Math.max(6, elemW * 0.68);
             ctx.fillStyle = PAPER_TOKENS.ink;
-            ctx.font = 'italic 500 14px "STIX Two Text", Georgia, serif';
+            ctx.font = `italic 500 ${labelFontPx}px "STIX Two Text", Georgia, serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
-            ctx.fillText('k₁', (wallX + m1X) * 0.5, k1Y - 10);
+            ctx.fillText('k₁', (wallX + m1X) * 0.5, k1Y - labelGap);
             ctx.fillStyle = PAPER_TOKENS.sage;
             ctx.textBaseline = 'top';
-            ctx.fillText('c₁', (wallX + m1X) * 0.5, c1Y + 10);
+            ctx.fillText('c₁', (wallX + m1X) * 0.5, c1Y + labelGap);
 
             // Spring k2 & Damper c2 (m1 -> m2)
             drawSpring(
@@ -370,35 +382,35 @@ export function CoupledMsdStage({ historyRef }: CoupledMsdStageProps) {
               { x: m1X + massW, y: k1Y },
               { x: m2X, y: k1Y },
               8,
-              14,
+              elemW,
               PAPER_TOKENS.slate,
             );
             drawDamper(
               ctx,
               { x: m1X + massW, y: c1Y },
               { x: m2X, y: c1Y },
-              13,
+              elemW * 0.92,
               PAPER_TOKENS.sage,
             );
 
             ctx.fillStyle = PAPER_TOKENS.slate;
             ctx.textBaseline = 'bottom';
-            ctx.fillText('k₂', (m1X + massW + m2X) * 0.5, k1Y - 10);
+            ctx.fillText('k₂', (m1X + massW + m2X) * 0.5, k1Y - labelGap);
             ctx.fillStyle = PAPER_TOKENS.sage;
             ctx.textBaseline = 'top';
-            ctx.fillText('c₂', (m1X + massW + m2X) * 0.5, c1Y + 10);
+            ctx.fillText('c₂', (m1X + massW + m2X) * 0.5, c1Y + labelGap);
 
             // Caster wheels under m1 and m2
             const drawCasters = (bx: number) => {
-              const r = 3;
-              const cy = railY - r;
+              const cy = railY - wheelR;
               ctx.save();
               ctx.fillStyle = PAPER_TOKENS.surface;
               ctx.strokeStyle = PAPER_TOKENS.ink;
               ctx.lineWidth = 1.2;
-              for (const wx of [bx + 12, bx + massW - 12]) {
+              const inset = Math.min(12, massW * 0.24);
+              for (const wx of [bx + inset, bx + massW - inset]) {
                 ctx.beginPath();
-                ctx.arc(wx, cy, r, 0, Math.PI * 2);
+                ctx.arc(wx, cy, wheelR, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.stroke();
               }
@@ -437,11 +449,12 @@ export function CoupledMsdStage({ historyRef }: CoupledMsdStageProps) {
             );
 
             // Coordinate dimension arrows x1(t) and x2(t)
+            const dimY = massY - Math.min(20, Math.max(10, massH * 0.36));
             drawDimensionArrow(
               ctx,
               eq1X,
               m1X + massW * 0.5,
-              massY - 22,
+              dimY,
               'x₁(t)',
               PAPER_TOKENS.crimson,
             );
@@ -449,7 +462,7 @@ export function CoupledMsdStage({ historyRef }: CoupledMsdStageProps) {
               ctx,
               eq2X,
               m2X + massW * 0.5,
-              massY - 22,
+              dimY,
               'x₂(t)',
               PAPER_TOKENS.slate,
             );
@@ -459,7 +472,8 @@ export function CoupledMsdStage({ historyRef }: CoupledMsdStageProps) {
               const arrowLen = Math.min(54, Math.max(16, Math.abs(currentU) * 7));
               const dir = Math.sign(currentU);
               const startX = m1X + massW * 0.5;
-              const startY = massY + massH + 22;
+              const startY =
+                height - railY >= 28 ? railY + 20 : Math.max(16, massY - 8);
               drawForceArrow(
                 ctx,
                 { x: startX, y: startY },
@@ -486,16 +500,18 @@ export function CoupledMsdStage({ historyRef }: CoupledMsdStageProps) {
               );
             }
 
-            // Bottom subtle instruction hint
-            ctx.fillStyle = PAPER_TOKENS.muted;
-            ctx.font = '400 11px "Inter", system-ui, sans-serif';
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'bottom';
-            ctx.fillText(
-              'Drag m₁ or m₂ directly to pluck the system · Dashed lines mark equilibrium',
-              16,
-              height - 10,
-            );
+            // Bottom subtle instruction hint (only when ample room)
+            if (height >= 150) {
+              ctx.fillStyle = PAPER_TOKENS.muted;
+              ctx.font = '400 11px "Inter", system-ui, sans-serif';
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'bottom';
+              ctx.fillText(
+                'Drag m₁ or m₂ directly to pluck · Dashed lines mark static equilibrium',
+                14,
+                height - 8,
+              );
+            }
           }
         }
       }
@@ -567,40 +583,54 @@ export function CoupledMsdStage({ historyRef }: CoupledMsdStageProps) {
   };
 
   return (
-    <div className="rounded-lg border border-[#D8D5CC] bg-[#F8F7F2] overflow-hidden shadow-xs">
-      {/* Exam-sheet strip header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8D5CC] bg-[#EFECE4]/75 px-4 py-2">
-        <div className="flex items-center gap-2.5">
+    <div className="h-full flex flex-col rounded-lg border border-[#D8D5CC] bg-[#F8F7F2] overflow-hidden shadow-2xs">
+      {/* Compact exam-sheet strip header */}
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-[#D8D5CC] bg-[#EFECE4]/75 px-3 py-1.5">
+        <div className="flex items-center gap-2">
           <span className="font-exam text-sm font-semibold text-[#1A1A1A]">
-            Problem 01 · Engineering Mechanics II
+            Problem 01 · Mechanism
           </span>
-          <span className="hidden text-xs text-[#6E6B63] sm:inline">
-            2-DOF Coupled Mass-Spring-Damper
+          <span className="hidden text-[11px] text-[#6E6B63] sm:inline">
+            2-DOF Mass-Spring-Damper
           </span>
         </div>
-        <div className="flex items-center gap-4 font-code text-xs tabular-nums">
+        <div className="flex items-center gap-3 font-code text-xs tabular-nums">
           <span className="text-[#6E6B63]">
             E = <strong className="text-[#4A7C59]">{hudState.energy.toFixed(3)} J</strong>
           </span>
           <span className="text-[#1A1A1A]">
             t = <strong>{hudState.t.toFixed(2)} s</strong>
           </span>
+          {onToggleExpand && (
+            <button
+              type="button"
+              onClick={onToggleExpand}
+              title={isExpanded ? 'Restore pane split (Esc)' : 'Enlarge Mechanism pane'}
+              className={`rounded border px-1.5 py-0.5 text-[11px] font-ui transition-colors cursor-pointer ${
+                isExpanded
+                  ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white'
+                  : 'border-[#D8D5CC] bg-white text-[#1A1A1A] hover:border-[#1A1A1A]'
+              }`}
+            >
+              {isExpanded ? '⤡' : '⤢'}
+            </button>
+          )}
         </div>
       </div>
 
       {wasmError ? (
-        <div className="p-8 text-center text-sm text-[#B83A3A]">
+        <div className="p-6 text-center text-sm text-[#B83A3A]">
           Failed to initialize Rust/WASM physics engine: {wasmError}
         </div>
       ) : (
-        <div ref={containerRef} className="relative">
+        <div ref={containerRef} className="relative flex-1 min-h-0">
           <canvas
             ref={canvasRef}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className={`block w-full h-[316px] touch-none ${
+            className={`block w-full h-full touch-none ${
               draggingIdx !== null ? 'cursor-grabbing' : 'cursor-grab'
             }`}
           />

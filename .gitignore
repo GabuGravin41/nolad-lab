@@ -6,6 +6,7 @@ engine/target/
 web/node_modules/
 web/dist/
 web/.vite/
+*.tsbuildinfo
 
 # OS & logs
 .DS_Store
