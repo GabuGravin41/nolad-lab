@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { GRAPH_PAPER, computeLinearGrid, formatTick } from './gridUtils';
 import type { ComplexPoint } from './PoleZeroPlot';
 
 export interface RootLocusSample {
@@ -14,8 +15,13 @@ interface RootLocusPlotProps {
   kMax: number;
 }
 
-const SIZE = 380;
-const PAD = 38;
+const W = 390;
+const H = 382;
+const PAD_L = 46;
+const PAD_R = 16;
+const PAD_T = 18;
+const PAD_B = 40;
+const SPAN = Math.min(W - PAD_L - PAD_R, H - PAD_T - PAD_B); // 324px square plot
 
 export function RootLocusPlot({
   openLoopPoles,
@@ -25,6 +31,7 @@ export function RootLocusPlot({
   kMax,
 }: RootLocusPlotProps) {
   const [hoverInfo, setHoverInfo] = useState<string | null>(null);
+  const [showSGrid, setShowSGrid] = useState(true);
 
   const branchCount = samples[0]?.poles.length ?? 0;
 
@@ -53,7 +60,6 @@ export function RootLocusPlot({
     const maxRePlot = Math.max(1.8, reHi + padRe * 0.8);
     const halfSpan = Math.max((maxRePlot - minRePlot) * 0.52, maxIm * 1.18, 3.0);
 
-    // Keep square aspect ratio in s-plane so damping rays and wn circles stay geometric
     const centerRe = 0.5 * (minRePlot + maxRePlot);
     const finalReMin = Math.min(minRePlot, centerRe - halfSpan);
     const finalReMax = Math.max(maxRePlot, centerRe + halfSpan);
@@ -68,26 +74,31 @@ export function RootLocusPlot({
     };
   }, [openLoopPoles, openLoopZeros, closedLoopPoles, samples]);
 
-  const spanPx = SIZE - 2 * PAD;
   const xOf = (re: number) =>
-    PAD + ((re - bounds.reMin) / (bounds.reMax - bounds.reMin)) * spanPx;
+    PAD_L + ((re - bounds.reMin) / (bounds.reMax - bounds.reMin)) * SPAN;
   const yOf = (im: number) =>
-    PAD + (1 - (im - bounds.imMin) / (bounds.imMax - bounds.imMin)) * spanPx;
-  const rScale = spanPx / bounds.spanData;
+    PAD_T + (1 - (im - bounds.imMin) / (bounds.imMax - bounds.imMin)) * SPAN;
+  const rScale = SPAN / bounds.spanData;
 
   const imagAxisX = xOf(0);
   const realAxisY = yOf(0);
 
+  const reGrid = useMemo(
+    () => computeLinearGrid(bounds.reMin, bounds.reMax, 5, 4),
+    [bounds.reMin, bounds.reMax],
+  );
+  const imGrid = useMemo(
+    () => computeLinearGrid(bounds.imMin, bounds.imMax, 5, 4),
+    [bounds.imMin, bounds.imMax],
+  );
+
   const circleRadii = useMemo(() => {
-    const rawStep = bounds.spanData / 7;
-    const step =
-      rawStep >= 4 ? 5 : rawStep >= 2 ? 2 : rawStep >= 1 ? 1 : 0.5;
     const out: number[] = [];
-    for (let r = step; r <= bounds.spanData * 1.2; r += step) {
-      out.push(Number(r.toFixed(2)));
+    for (let r = reGrid.step; r <= bounds.spanData * 1.15; r += reGrid.step) {
+      out.push(Number(r.toPrecision(6)));
     }
     return out;
-  }, [bounds.spanData]);
+  }, [bounds.spanData, reGrid.step]);
 
   const branchPaths = useMemo(() => {
     if (branchCount === 0 || samples.length < 2) return [];
@@ -114,9 +125,9 @@ export function RootLocusPlot({
   const handleSvgMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     if (samples.length === 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const sx = ((e.clientX - rect.left) / rect.width) * SIZE;
-    const sy = ((e.clientY - rect.top) / rect.height) * SIZE;
-    if (sx < PAD || sx > SIZE - PAD || sy < PAD || sy > SIZE - PAD) return;
+    const sx = ((e.clientX - rect.left) / rect.width) * W;
+    const sy = ((e.clientY - rect.top) / rect.height) * H;
+    if (sx < PAD_L || sx > PAD_L + SPAN || sy < PAD_T || sy > PAD_T + SPAN) return;
 
     let bestDist = Infinity;
     let bestKappa = 0;
@@ -148,71 +159,157 @@ export function RootLocusPlot({
             Root Locus
           </span>
           <span className="text-xs text-[#6E6B63]">
-            1 + κ L(s) = 0, κ ∈ [0, {kMax.toFixed(0)}]
+            κ ∈ [0, {kMax.toFixed(0)}]
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 font-code text-[11px]">
-          <span className="text-[#1A1A1A]">× OL Poles ({openLoopPoles.length})</span>
-          <span className="text-[#4A7C59]">○ Zeros ({openLoopZeros.length})</span>
-          <span className="text-[#B83A3A]">◆ CL Poles (κ=1)</span>
+        <div className="flex flex-wrap items-center gap-2 font-code text-[11px]">
+          <span className="text-[#1A1A1A]">× ({openLoopPoles.length})</span>
+          <span className="text-[#4A7C59]">○ ({openLoopZeros.length})</span>
+          <span className="text-[#B83A3A]">◆ κ=1</span>
+          <button
+            type="button"
+            onClick={() => setShowSGrid((v) => !v)}
+            className={`cursor-pointer rounded border px-2 py-0.5 font-ui text-[11px] font-medium transition-colors ${
+              showSGrid
+                ? 'border-[#3B6E8C] bg-[#DFECF2] text-[#3B6E8C]'
+                : 'border-[#D8D5CC] bg-white text-[#6E6B63] hover:border-[#1A1A1A]'
+            }`}
+          >
+            s-Grid
+          </button>
         </div>
       </div>
 
       <div className="p-2">
         <svg
-          viewBox={`0 0 ${SIZE} ${SIZE}`}
+          viewBox={`0 0 ${W} ${H}`}
           className="mx-auto h-auto w-full max-w-[400px] select-none"
           onMouseMove={handleSvgMouseMove}
           onMouseLeave={() => setHoverInfo(null)}
         >
           <defs>
             <clipPath id="rl-clip">
-              <rect x={PAD} y={PAD} width={spanPx} height={spanPx} />
+              <rect x={PAD_L} y={PAD_T} width={SPAN} height={SPAN} />
             </clipPath>
           </defs>
 
+          {/* Drafting paper fill */}
+          <rect x={PAD_L} y={PAD_T} width={SPAN} height={SPAN} fill={GRAPH_PAPER.bg} />
+
           <g clipPath="url(#rl-clip)">
-            {imagAxisX < SIZE - PAD && (
+            {imagAxisX < PAD_L + SPAN && (
               <rect
-                x={Math.max(PAD, imagAxisX)}
-                y={PAD}
-                width={SIZE - PAD - Math.max(PAD, imagAxisX)}
-                height={spanPx}
+                x={Math.max(PAD_L, imagAxisX)}
+                y={PAD_T}
+                width={PAD_L + SPAN - Math.max(PAD_L, imagAxisX)}
+                height={SPAN}
                 fill="#B83A3A"
                 fillOpacity={0.055}
               />
             )}
 
-            {/* Constant-wn circles */}
-            {circleRadii.map((r) => (
-              <circle
-                key={`rl-wn-${r}`}
-                cx={imagAxisX}
-                cy={realAxisY}
-                r={r * rScale}
-                fill="none"
-                stroke="#EFECE4"
-                strokeDasharray="2 3"
+            {/* Cartesian minor & major gridlines */}
+            {reGrid.minor.map((vx) => (
+              <line
+                key={`rlxmin-${vx}`}
+                x1={xOf(vx)}
+                y1={PAD_T}
+                x2={xOf(vx)}
+                y2={PAD_T + SPAN}
+                stroke={GRAPH_PAPER.minor}
+                strokeWidth={0.7}
+              />
+            ))}
+            {imGrid.minor.map((vy) => (
+              <line
+                key={`rlymin-${vy}`}
+                x1={PAD_L}
+                y1={yOf(vy)}
+                x2={PAD_L + SPAN}
+                y2={yOf(vy)}
+                stroke={GRAPH_PAPER.minor}
+                strokeWidth={0.7}
+              />
+            ))}
+            {reGrid.major.map((vx) => (
+              <line
+                key={`rlxmaj-${vx}`}
+                x1={xOf(vx)}
+                y1={PAD_T}
+                x2={xOf(vx)}
+                y2={PAD_T + SPAN}
+                stroke={vx === 0 ? GRAPH_PAPER.axis : GRAPH_PAPER.major}
+                strokeWidth={vx === 0 ? 1.25 : 0.9}
+              />
+            ))}
+            {imGrid.major.map((vy) => (
+              <line
+                key={`rlymaj-${vy}`}
+                x1={PAD_L}
+                y1={yOf(vy)}
+                x2={PAD_L + SPAN}
+                y2={yOf(vy)}
+                stroke={vy === 0 ? GRAPH_PAPER.axis : GRAPH_PAPER.major}
+                strokeWidth={vy === 0 ? 1.25 : 0.9}
               />
             ))}
 
-            {/* Constant damping rays */}
-            {[0.2, 0.5, 0.707].map((zeta) => {
-              const theta = Math.acos(zeta);
-              const len = bounds.spanData * 1.5;
-              const dx = -len * Math.cos(theta);
-              const dy = len * Math.sin(theta);
-              return (
-                <g key={`rl-zeta-${zeta}`} stroke="#D8D5CC" strokeWidth={0.75} strokeDasharray="3 3">
-                  <line x1={imagAxisX} y1={realAxisY} x2={xOf(dx)} y2={yOf(dy)} />
-                  <line x1={imagAxisX} y1={realAxisY} x2={xOf(dx)} y2={yOf(-dy)} />
-                </g>
-              );
-            })}
+            {/* Polar s-grid */}
+            {showSGrid && (
+              <g>
+                {circleRadii.map((r) => (
+                  <g key={`rl-wn-${r}`}>
+                    <circle
+                      cx={imagAxisX}
+                      cy={realAxisY}
+                      r={r * rScale}
+                      fill="none"
+                      stroke="#9B978C"
+                      strokeOpacity={0.35}
+                      strokeDasharray="2 3"
+                    />
+                    {yOf(r) > PAD_T + 14 && (
+                      <text
+                        x={imagAxisX - 3}
+                        y={yOf(r) + 9}
+                        textAnchor="end"
+                        className="fill-[#8E897D] font-code text-[8px]"
+                      >
+                        {formatTick(r, reGrid.step)}
+                      </text>
+                    )}
+                  </g>
+                ))}
 
-            {/* Principal axes */}
-            <line x1={PAD} y1={realAxisY} x2={SIZE - PAD} y2={realAxisY} stroke="#1A1A1A" strokeWidth={1} />
-            <line x1={imagAxisX} y1={PAD} x2={imagAxisX} y2={SIZE - PAD} stroke="#1A1A1A" strokeWidth={1} />
+                {[0.2, 0.5, 0.707].map((zeta) => {
+                  const theta = Math.acos(zeta);
+                  const rayR = Math.abs(bounds.reMin) * 0.85;
+                  const len = bounds.spanData * 1.5;
+                  const dx = -len * Math.cos(theta);
+                  const dy = len * Math.sin(theta);
+                  const lx = xOf(-rayR * Math.cos(theta));
+                  const ly = yOf(rayR * Math.sin(theta));
+                  return (
+                    <g key={`rl-zeta-${zeta}`}>
+                      <g stroke="#3B6E8C" strokeOpacity={0.32} strokeWidth={0.85} strokeDasharray="3 3">
+                        <line x1={imagAxisX} y1={realAxisY} x2={xOf(dx)} y2={yOf(dy)} />
+                        <line x1={imagAxisX} y1={realAxisY} x2={xOf(dx)} y2={yOf(-dy)} />
+                      </g>
+                      {lx > PAD_L + 8 && ly > PAD_T + 10 && (
+                        <text
+                          x={lx}
+                          y={ly - 3}
+                          textAnchor="end"
+                          className="fill-[#3B6E8C] fill-opacity-80 font-code text-[8px]"
+                        >
+                          ζ={zeta === 0.707 ? '0.71' : zeta}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+              </g>
+            )}
 
             {/* Root locus trajectories */}
             {branchPaths.map((d, i) => (
@@ -285,22 +382,72 @@ export function RootLocusPlot({
             })}
           </g>
 
-          <rect x={PAD} y={PAD} width={spanPx} height={spanPx} fill="none" stroke="#1A1A1A" strokeWidth={1.1} />
+          <rect
+            x={PAD_L}
+            y={PAD_T}
+            width={SPAN}
+            height={SPAN}
+            fill="none"
+            stroke={GRAPH_PAPER.frame}
+            strokeWidth={1.1}
+          />
 
-          <text x={SIZE / 2} y={SIZE - 10} textAnchor="middle" className="fill-[#6E6B63] text-[10px]">
-            Real σ (s⁻¹)
+          {/* Cartesian tick notches & labels */}
+          {reGrid.major.map((vx) => (
+            <g key={`rlx-${vx}`}>
+              <line
+                x1={xOf(vx)}
+                y1={PAD_T + SPAN}
+                x2={xOf(vx)}
+                y2={PAD_T + SPAN + 4}
+                stroke={GRAPH_PAPER.frame}
+              />
+              <text
+                x={xOf(vx)}
+                y={PAD_T + SPAN + 14}
+                textAnchor="middle"
+                className="fill-[#6E6B63] font-code text-[9.5px]"
+              >
+                {formatTick(vx, reGrid.step)}
+              </text>
+            </g>
+          ))}
+          {imGrid.major.map((vy) => (
+            <g key={`rly-${vy}`}>
+              <line
+                x1={PAD_L - 4}
+                y1={yOf(vy)}
+                x2={PAD_L}
+                y2={yOf(vy)}
+                stroke={GRAPH_PAPER.frame}
+              />
+              <text
+                x={PAD_L - 7}
+                y={yOf(vy) + 3}
+                textAnchor="end"
+                className="fill-[#6E6B63] font-code text-[9.5px]"
+              >
+                {vy === 0 ? '0' : `${formatTick(vy, imGrid.step)}j`}
+              </text>
+            </g>
+          ))}
+
+          <text
+            x={PAD_L + SPAN * 0.5}
+            y={H - 8}
+            textAnchor="middle"
+            className="fill-[#1A1A1A] font-ui text-[10.5px] font-medium"
+          >
+            Real Axis σ (s⁻¹)
           </text>
           <text
             x={13}
-            y={SIZE / 2}
+            y={PAD_T + SPAN * 0.5}
+            transform={`rotate(-90 13 ${PAD_T + SPAN * 0.5})`}
             textAnchor="middle"
-            transform={`rotate(-90 13 ${SIZE / 2})`}
-            className="fill-[#6E6B63] text-[10px]"
+            className="fill-[#1A1A1A] font-ui text-[10.5px] font-medium"
           >
-            Imag jω (rad/s)
-          </text>
-          <text x={PAD + 4} y={PAD + 12} className="fill-[#6E6B63] text-[9px] font-code">
-            LHP [{bounds.reMin.toFixed(1)}, {bounds.reMax.toFixed(1)}]
+            Imag Axis jω (rad/s)
           </text>
         </svg>
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PAPER_TOKENS } from '../renderer/primitives';
+import { GRAPH_PAPER, computeLinearGrid, formatTick } from './gridUtils';
 
 export interface TelemetrySample {
   t: number;
@@ -82,11 +83,22 @@ function drawSingleChannelCard(
 
   if (minV <= 0 && maxV >= 0) {
     const yZero = plotBottom - ((0 - minV) / (maxV - minV)) * plotH;
-    ctx.strokeStyle = '#E6E2D8';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = GRAPH_PAPER.axis;
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
     ctx.moveTo(plotLeft, yZero);
     ctx.lineTo(plotRight, yZero);
+    ctx.stroke();
+  }
+
+  // Vertical time quarter divisions inside card
+  ctx.strokeStyle = GRAPH_PAPER.minor;
+  ctx.lineWidth = 0.7;
+  for (let d = 1; d < 4; d++) {
+    const gx = plotLeft + (d / 4) * plotW;
+    ctx.beginPath();
+    ctx.moveTo(gx, plotTop);
+    ctx.lineTo(gx, plotBottom);
     ctx.stroke();
   }
 
@@ -154,7 +166,7 @@ function drawOverlayOscilloscope(
   const maxV = bound;
 
   const plotTop = cy + 24;
-  const plotBottom = cy + h - 8;
+  const plotBottom = cy + h - 18;
   const plotLeft = cx + 44;
   const plotRight = cx + w - 10;
   const plotH = Math.max(18, plotBottom - plotTop);
@@ -163,25 +175,68 @@ function drawOverlayOscilloscope(
   const yOf = (val: number) =>
     plotBottom - Math.max(0, Math.min(1, (val - minV) / (maxV - minV))) * plotH;
 
-  // Horizontal gridlines (+bound/2, 0, -bound/2)
-  const ticks = [bound * 0.5, 0, -bound * 0.5];
-  ctx.font = '500 10px "JetBrains Mono", monospace';
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  for (const val of ticks) {
+  // Drafting background & graph-paper frame
+  ctx.fillStyle = GRAPH_PAPER.bg;
+  ctx.fillRect(plotLeft, plotTop, plotW, plotH);
+
+  // Vertical time-division gridlines (10 minor -> 5 major divisions)
+  const vSubdivs = 10;
+  for (let i = 1; i < vSubdivs; i++) {
+    const gx = plotLeft + (i / vSubdivs) * plotW;
+    const isMajor = i % 2 === 0;
+    ctx.strokeStyle = isMajor ? GRAPH_PAPER.major : GRAPH_PAPER.minor;
+    ctx.lineWidth = isMajor ? 0.9 : 0.65;
+    ctx.beginPath();
+    ctx.moveTo(gx, plotTop);
+    ctx.lineTo(gx, plotBottom);
+    ctx.stroke();
+  }
+
+  // Horizontal amplitude major & minor gridlines
+  const yGrid = computeLinearGrid(minV, maxV, 4, 2);
+  for (const val of yGrid.minor) {
     const gy = yOf(val);
-    ctx.save();
-    ctx.strokeStyle = val === 0 ? '#D2CEC2' : '#EBE7DD';
-    ctx.lineWidth = val === 0 ? 1.1 : 0.85;
-    if (val !== 0) ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = GRAPH_PAPER.minor;
+    ctx.lineWidth = 0.65;
     ctx.beginPath();
     ctx.moveTo(plotLeft, gy);
     ctx.lineTo(plotRight, gy);
     ctx.stroke();
-    ctx.restore();
+  }
+  ctx.font = '500 9.5px "JetBrains Mono", monospace';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (const val of yGrid.major) {
+    const gy = yOf(val);
+    ctx.strokeStyle = val === 0 ? GRAPH_PAPER.axis : GRAPH_PAPER.major;
+    ctx.lineWidth = val === 0 ? 1.15 : 0.85;
+    ctx.beginPath();
+    ctx.moveTo(plotLeft, gy);
+    ctx.lineTo(plotRight, gy);
+    ctx.stroke();
 
     ctx.fillStyle = PAPER_TOKENS.muted;
-    ctx.fillText(val === 0 ? '0.00' : val.toFixed(2), plotLeft - 5, gy);
+    ctx.fillText(formatTick(val, yGrid.step), plotLeft - 5, gy);
+  }
+
+  ctx.strokeStyle = GRAPH_PAPER.frame;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(plotLeft, plotTop, plotW, plotH);
+
+  // Rolling window time span footer hint
+  if (samples.length >= 2) {
+    const t0 = samples[0].t;
+    const t1 = samples[samples.length - 1].t;
+    const spanSec = Math.max(0, t1 - t0);
+    ctx.fillStyle = PAPER_TOKENS.muted;
+    ctx.font = '500 9px "JetBrains Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(`${t0.toFixed(1)}s`, plotLeft, plotBottom + 3);
+    ctx.textAlign = 'center';
+    ctx.fillText(`Δt = ${spanSec.toFixed(1)}s window`, plotLeft + plotW * 0.5, plotBottom + 3);
+    ctx.textAlign = 'right';
+    ctx.fillText(`${t1.toFixed(1)}s`, plotRight, plotBottom + 3);
   }
 
   // Top-left title & inline readout pills for x1 and x2

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PAPER_TOKENS } from '../renderer/primitives';
+import { GRAPH_PAPER, computeLinearGrid, formatTick } from './gridUtils';
 
 export interface PidHistorySample {
   t: number;
@@ -174,7 +175,7 @@ function drawOverlayPlot(
   height: number,
   samples: PidHistorySample[],
 ) {
-  const padL = 40;
+  const padL = 42;
   const padR = 14;
   const padT = 18;
   const padB = 22;
@@ -190,32 +191,68 @@ function drawOverlayPlot(
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, width, height);
 
-  ctx.strokeStyle = PAPER_TOKENS.grid;
+  ctx.fillStyle = GRAPH_PAPER.bg;
+  ctx.fillRect(padL, padT, pw, ph);
+
+  // Vertical time divisions (10 subdivisions = 5 major divisions)
+  for (let i = 1; i < 10; i++) {
+    const gx = padL + (i / 10) * pw;
+    const isMajor = i % 2 === 0;
+    ctx.strokeStyle = isMajor ? GRAPH_PAPER.major : GRAPH_PAPER.minor;
+    ctx.lineWidth = isMajor ? 0.9 : 0.65;
+    ctx.beginPath();
+    ctx.moveTo(gx, padT);
+    ctx.lineTo(gx, padT + ph);
+    ctx.stroke();
+  }
+
+  const yOf = (val: number) => padT + ph * 0.5 * (1 - val / maxAbs);
+  const yGrid = computeLinearGrid(-maxAbs, maxAbs, 4, 2);
+
+  for (const val of yGrid.minor) {
+    const gy = yOf(val);
+    ctx.strokeStyle = GRAPH_PAPER.minor;
+    ctx.lineWidth = 0.65;
+    ctx.beginPath();
+    ctx.moveTo(padL, gy);
+    ctx.lineTo(padL + pw, gy);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = PAPER_TOKENS.muted;
+  ctx.font = '500 9.5px "JetBrains Mono", monospace';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (const val of yGrid.major) {
+    const gy = yOf(val);
+    ctx.strokeStyle = val === 0 ? GRAPH_PAPER.axis : GRAPH_PAPER.major;
+    ctx.lineWidth = val === 0 ? 1.15 : 0.85;
+    ctx.beginPath();
+    ctx.moveTo(padL, gy);
+    ctx.lineTo(padL + pw, gy);
+    ctx.stroke();
+    ctx.fillText(formatTick(val, yGrid.step), padL - 5, gy);
+  }
+
+  ctx.strokeStyle = GRAPH_PAPER.frame;
   ctx.lineWidth = 1;
   ctx.strokeRect(padL, padT, pw, ph);
 
-  const yOf = (val: number) => padT + ph * 0.5 * (1 - val / maxAbs);
-  const zeroY = yOf(0);
-  ctx.strokeStyle = PAPER_TOKENS.grid;
-  ctx.setLineDash([3, 3]);
-  ctx.beginPath();
-  ctx.moveTo(padL, zeroY);
-  ctx.lineTo(padL + pw, zeroY);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  ctx.fillStyle = PAPER_TOKENS.muted;
-  ctx.font = '10px "JetBrains Mono", monospace';
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(`+${maxAbs.toFixed(2)}`, padL - 4, padT + 4);
-  ctx.fillText('0', padL - 4, zeroY);
-  ctx.fillText(`-${maxAbs.toFixed(2)}`, padL - 4, padT + ph - 4);
-
   if (samples.length < 2) return;
   const tStart = samples[0].t;
-  const tSpan = Math.max(0.5, samples[samples.length - 1].t - tStart);
+  const tEnd = samples[samples.length - 1].t;
+  const tSpan = Math.max(0.5, tEnd - tStart);
   const xOf = (t: number) => padL + ((t - tStart) / tSpan) * pw;
+
+  ctx.fillStyle = PAPER_TOKENS.muted;
+  ctx.font = '500 9px "JetBrains Mono", monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText(`${tStart.toFixed(1)}s`, padL, padT + ph + 4);
+  ctx.textAlign = 'center';
+  ctx.fillText(`Δt = ${tSpan.toFixed(1)}s window`, padL + pw * 0.5, padT + ph + 4);
+  ctx.textAlign = 'right';
+  ctx.fillText(`${tEnd.toFixed(1)}s`, padL + pw, padT + ph + 4);
 
   // Setpoint r(t) dashed sage line
   ctx.save();
@@ -318,7 +355,21 @@ function drawGridPlots(
     maxAbs *= 1.12;
 
     const midY = oy + padTop + ph * 0.5;
-    ctx.strokeStyle = '#EFECE4';
+    ctx.fillStyle = GRAPH_PAPER.bg;
+    ctx.fillRect(ox + padX, oy + padTop, pw, ph);
+
+    ctx.strokeStyle = GRAPH_PAPER.minor;
+    ctx.lineWidth = 0.7;
+    for (let d = 1; d < 4; d++) {
+      const gx = ox + padX + (d / 4) * pw;
+      ctx.beginPath();
+      ctx.moveTo(gx, oy + padTop);
+      ctx.lineTo(gx, oy + padTop + ph);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = GRAPH_PAPER.axis;
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
     ctx.moveTo(ox + padX, midY);
     ctx.lineTo(ox + padX + pw, midY);
