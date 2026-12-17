@@ -169,6 +169,15 @@ export class Flagship12DofEngine {
     /**
      * @returns {Float64Array}
      */
+    get_mechanics() {
+        const ret = wasm.flagship12dofengine_get_mechanics(this.__wbg_ptr);
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
+     * @returns {Float64Array}
+     */
     get_state() {
         const ret = wasm.flagship12dofengine_get_state(this.__wbg_ptr);
         var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();

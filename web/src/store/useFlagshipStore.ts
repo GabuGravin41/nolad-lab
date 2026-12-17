@@ -27,6 +27,11 @@ export interface FlagshipPreset {
   params: FlagshipParams;
 }
 
+export function snapGearRatio(raw: number): number {
+  const n1 = Math.round(Math.min(2.2, Math.max(0.8, raw)) * 10);
+  return Number((n1 / 10).toFixed(1));
+}
+
 export const FLAGSHIP_DEFAULT_PARAMS: FlagshipParams = {
   gravity: 9.81,
   stiffnessScale: 1.0,
@@ -47,13 +52,13 @@ export const FLAGSHIP_PRESETS: FlagshipPreset[] = [
   {
     id: 'exam-frictionless',
     label: 'Exam Paper Initial (Frictionless)',
-    description: 'Conservative 12-DOF Lagrangian evolution with c₁ = μ₁ = μ₆ = c_L = 0.',
+    description: 'Conservative multi-body Lagrangian evolution with c₁ = μ₁ = μ₆ = c_L = 0.',
     params: { ...FLAGSHIP_DEFAULT_PARAMS },
   },
   {
     id: 'damped-realistic',
     label: 'Damped Laboratory Mechanism',
-    description: 'Enables viscous damping across struts, slider dashpot c₁, gear mesh, rolling traction, and hinges.',
+    description: 'Enables viscous damping across struts, dashpot c₁, gear bearings, rolling traction, and hinges.',
     params: {
       ...FLAGSHIP_DEFAULT_PARAMS,
       dampingScale: 0.9,
@@ -63,7 +68,7 @@ export const FLAGSHIP_PRESETS: FlagshipPreset[] = [
   {
     id: 'gear-motor-drive',
     label: 'Gear-Driven Rack Actuator',
-    description: 'Applies sinusoidal motor torque τ₆(t) on flywheel J₆ through the pinion-rack inerter.',
+    description: 'Applies sinusoidal shaft torque τ₆(t) on flywheel J₆ through the rigid gear–pinion–rack train.',
     params: {
       ...FLAGSHIP_DEFAULT_PARAMS,
       ignoreFriction: false,
@@ -75,12 +80,26 @@ export const FLAGSHIP_PRESETS: FlagshipPreset[] = [
   },
   {
     id: 'heavy-inerter',
-    label: 'High-Inertance J-Damper (N=3.0)',
-    description: 'Locks beam and pendulum DOFs to isolate reflected flywheel inertia J_eq across the rack.',
+    label: 'High-Inertance Overdrive (8:10)',
+    description: 'Locks beam and pendulum DOFs at N₁/N₂ = 0.80 so small rack motion spins J₆ faster and amplifies b_eff.',
     params: {
       ...FLAGSHIP_DEFAULT_PARAMS,
       j6: 1.6,
-      gearRatio: 3.0,
+      gearRatio: 0.8,
+      lockBeam: true,
+      lockPendulum: true,
+      ignoreFriction: true,
+    },
+  },
+  {
+    id: 'high-torque-reduction',
+    label: 'High-Torque Reduction (22:10)',
+    description: 'Locks beam and pendulum DOFs at N₁/N₂ = 2.20 to inspect 2.20× torque gain from pinion to J₆.',
+    params: {
+      ...FLAGSHIP_DEFAULT_PARAMS,
+      j6: 0.45,
+      gearRatio: 2.2,
+      gearDriveMode: 'off',
       lockBeam: true,
       lockPendulum: true,
       ignoreFriction: true,
@@ -126,6 +145,7 @@ interface FlagshipStoreState {
   speed: number;
   showLabels: boolean;
   showTrail: boolean;
+  showForces: boolean;
   resetToken: number;
   perturbToken: number;
   clearTrailToken: number;
@@ -137,6 +157,7 @@ interface FlagshipStoreState {
   setSpeed: (speed: number) => void;
   setShowLabels: (show: boolean) => void;
   setShowTrail: (show: boolean) => void;
+  setShowForces: (show: boolean) => void;
   triggerReset: () => void;
   triggerPerturb: () => void;
   triggerClearTrail: () => void;
@@ -149,6 +170,7 @@ export const useFlagshipStore = create<FlagshipStoreState>((set) => ({
   speed: 1.0,
   showLabels: true,
   showTrail: true,
+  showForces: false,
   resetToken: 0,
   perturbToken: 0,
   clearTrailToken: 0,
@@ -156,13 +178,21 @@ export const useFlagshipStore = create<FlagshipStoreState>((set) => ({
 
   setParam: (key, value) =>
     set((s) => ({
-      params: { ...s.params, [key]: value },
+      params: {
+        ...s.params,
+        [key]: key === 'gearRatio' ? snapGearRatio(Number(value)) : value,
+      },
       lastPresetLabel: null,
     })),
 
   setParams: (patch) =>
     set((s) => ({
-      params: { ...s.params, ...patch },
+      params: {
+        ...s.params,
+        ...patch,
+        gearRatio:
+          patch.gearRatio !== undefined ? snapGearRatio(patch.gearRatio) : s.params.gearRatio,
+      },
       lastPresetLabel: null,
     })),
 
@@ -170,6 +200,7 @@ export const useFlagshipStore = create<FlagshipStoreState>((set) => ({
   setSpeed: (speed) => set({ speed }),
   setShowLabels: (showLabels) => set({ showLabels }),
   setShowTrail: (showTrail) => set({ showTrail }),
+  setShowForces: (showForces) => set({ showForces }),
 
   triggerReset: () =>
     set((s) => ({
@@ -203,7 +234,7 @@ export function serializeFlagshipQuery(p: FlagshipParams): string {
   sp.set('dscale', p.dampingScale.toFixed(2));
   sp.set('fric', p.ignoreFriction ? '0' : '1');
   sp.set('j6', p.j6.toFixed(2));
-  sp.set('gr', p.gearRatio.toFixed(2));
+  sp.set('gr', snapGearRatio(p.gearRatio).toFixed(2));
   sp.set('gmode', p.gearDriveMode);
   sp.set('gtau', p.gearTorqueAmp.toFixed(2));
   sp.set('gw', p.gearTorqueFreq.toFixed(2));
@@ -245,10 +276,10 @@ export function useFlagshipUrlParamSync(active: boolean) {
     if (ds !== undefined) patch.dampingScale = ds;
     const fric = sp.get('fric');
     if (fric === '0' || fric === '1') patch.ignoreFriction = fric === '0';
-    const j6 = num('j6', 0.05, 3.0);
+    const j6 = num('j6', 0.02, 3.0);
     if (j6 !== undefined) patch.j6 = j6;
-    const gr = num('gr', 0.5, 3.5);
-    if (gr !== undefined) patch.gearRatio = gr;
+    const gr = num('gr', 0.8, 2.2);
+    if (gr !== undefined) patch.gearRatio = snapGearRatio(gr);
     const gmode = sp.get('gmode');
     if (gmode === 'off' || gmode === 'step' || gmode === 'sine') patch.gearDriveMode = gmode;
     const gtau = num('gtau', -12, 12);

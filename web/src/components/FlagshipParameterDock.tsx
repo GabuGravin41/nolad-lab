@@ -8,7 +8,8 @@ import {
 } from '../store/useFlagshipStore';
 
 const JP_CONST = 0.14;
-const GEAR_PITCH_R6 = 0.18;
+const PINION_PITCH_R = 0.16;
+const PINION_TEETH_N2 = 10;
 
 export function FlagshipParameterDock({ compact = false }: { compact?: boolean }) {
   const params = useFlagshipStore((s) => s.params);
@@ -27,8 +28,10 @@ export function FlagshipParameterDock({ compact = false }: { compact?: boolean }
     (v: number) =>
       setParam(key, v);
 
+  const n1Teeth = Math.round(params.gearRatio * PINION_TEETH_N2);
+  const r6 = PINION_PITCH_R * params.gearRatio;
   const jEq = params.j6 + JP_CONST * params.gearRatio * params.gearRatio;
-  const bEff = jEq / (GEAR_PITCH_R6 * GEAR_PITCH_R6);
+  const bEff = jEq / (r6 * r6);
 
   const lockItems: {
     key: 'lockBeam' | 'lockUpper' | 'lockPendulum' | 'lockGears';
@@ -122,27 +125,39 @@ export function FlagshipParameterDock({ compact = false }: { compact?: boolean }
         <SliderRow
           labelTex="J_6"
           value={params.j6}
-          min={0.05}
+          min={0.02}
           max={2.5}
-          step={0.05}
+          step={0.02}
           unit="kg·m²"
           accent="#1A1A1A"
           onChange={updateNum('j6')}
         />
-        <SliderRow
-          labelTex="N_1/N_2"
-          value={params.gearRatio}
-          min={0.6}
-          max={3.2}
-          step={0.05}
-          unit=""
-          accent="#3B6E8C"
-          onChange={updateNum('gearRatio')}
-        />
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-[#1A1A1A]">
+              Teeth Ratio N₁:N₂
+            </span>
+            <span className="font-code tabular-nums text-[#3B6E8C]">
+              <strong>{n1Teeth}:10</strong> ({params.gearRatio.toFixed(1)}×)
+            </span>
+          </div>
+          <input
+            type="range"
+            className="exam-slider"
+            style={{ '--slider-accent': '#3B6E8C' } as React.CSSProperties}
+            min={0.8}
+            max={2.2}
+            step={0.1}
+            value={params.gearRatio}
+            onChange={(e) => setParam('gearRatio', parseFloat(e.target.value))}
+          />
+        </div>
 
-        <div className="flex items-center justify-between rounded border border-[#EFECE4] bg-[#F8F7F2] px-2 py-1 font-code text-[10.5px] text-[#1A1A1A]">
+        <div className="grid grid-cols-2 gap-1.5 rounded border border-[#EFECE4] bg-[#F8F7F2] px-2 py-1.5 font-code text-[10px] text-[#1A1A1A]">
+          <span>MA (τ₆/τ_p) = {params.gearRatio.toFixed(2)}×</span>
+          <span className="text-right text-[#3B6E8C]">ω₆/ω_p = {(1 / params.gearRatio).toFixed(2)}×</span>
           <span>J_eq = {jEq.toFixed(3)} kg·m²</span>
-          <span className="text-[#4A7C59]">b_eff = {bEff.toFixed(1)} kg</span>
+          <span className="text-right text-[#4A7C59]">b_eff = {bEff.toFixed(1)} kg</span>
         </div>
 
         <div className="space-y-1.5 pt-0.5">

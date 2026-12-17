@@ -1,18 +1,33 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  FlagshipMechanicsPanel,
+  accumulatePeaks,
+  createEmptyPeaks,
+  type MechanicsPeaks,
+} from '../components/FlagshipMechanicsPanel';
 import { FlagshipParameterDock } from '../components/FlagshipParameterDock';
 import { KatexMath } from '../components/KatexMath';
 import { ModelEquationsDrawer } from '../components/ModelEquationsDrawer';
 import { FlagshipSparklineGrid, type FlagshipSample } from '../plots/FlagshipSparklineGrid';
-import { Flagship12DofStage, type FlagshipLiveSnapshot } from '../renderer/Flagship12DofStage';
+import {
+  Flagship12DofStage,
+  type FlagshipLiveSnapshot,
+  type FlagshipMechanicsSnapshot,
+} from '../renderer/Flagship12DofStage';
 import { useFlagshipQueryString, useFlagshipStore } from '../store/useFlagshipStore';
 
 type Orientation = 'side-by-side' | 'stacked';
 type FocusedPane = 'none' | 'stage' | 'curves';
+type AnalysisTab = 'curves' | 'mechanics';
 
 export function FlagshipLabPage() {
   const historyRef = useRef<FlagshipSample[]>([]);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
   const splitAreaRef = useRef<HTMLDivElement | null>(null);
+  const mechRef = useRef<FlagshipMechanicsSnapshot | null>(null);
+  const mechPeaksRef = useRef<MechanicsPeaks>(createEmptyPeaks());
+  const lastMechUiRef = useRef(0);
+  const prevMechTRef = useRef(0);
 
   const [copied, setCopied] = useState(false);
   const [orientation, setOrientation] = useState<Orientation>('side-by-side');
@@ -20,22 +35,41 @@ export function FlagshipLabPage() {
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [inspectorWidth, setInspectorWidth] = useState(320);
   const [focusedPane, setFocusedPane] = useState<FocusedPane>('none');
+  const [analysisTab, setAnalysisTab] = useState<AnalysisTab>('curves');
+  const analysisTabRef = useRef<AnalysisTab>(analysisTab);
+  analysisTabRef.current = analysisTab;
+
   const [snap, setSnap] = useState<FlagshipLiveSnapshot | null>(null);
+  const [mech, setMech] = useState<FlagshipMechanicsSnapshot | null>(null);
+  const [mechPeaks, setMechPeaks] = useState<MechanicsPeaks>(() => createEmptyPeaks());
   const [modelDrawerOpen, setModelDrawerOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true,
+  );
 
   const params = useFlagshipStore((s) => s.params);
   const playing = useFlagshipStore((s) => s.playing);
   const speed = useFlagshipStore((s) => s.speed);
   const showLabels = useFlagshipStore((s) => s.showLabels);
   const showTrail = useFlagshipStore((s) => s.showTrail);
+  const showForces = useFlagshipStore((s) => s.showForces);
   const setPlaying = useFlagshipStore((s) => s.setPlaying);
   const setSpeed = useFlagshipStore((s) => s.setSpeed);
   const setShowLabels = useFlagshipStore((s) => s.setShowLabels);
   const setShowTrail = useFlagshipStore((s) => s.setShowTrail);
+  const setShowForces = useFlagshipStore((s) => s.setShowForces);
   const triggerReset = useFlagshipStore((s) => s.triggerReset);
   const triggerPerturb = useFlagshipStore((s) => s.triggerPerturb);
   const triggerClearTrail = useFlagshipStore((s) => s.triggerClearTrail);
   const qs = useFlagshipQueryString();
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -43,6 +77,48 @@ export function FlagshipLabPage() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleResetPeaks = useCallback(() => {
+    const empty = createEmptyPeaks();
+    mechPeaksRef.current = empty;
+    setMechPeaks(empty);
+  }, []);
+
+  const handleResetAll = useCallback(() => {
+    triggerReset();
+    const empty = createEmptyPeaks();
+    mechPeaksRef.current = empty;
+    prevMechTRef.current = 0;
+    setMechPeaks(empty);
+  }, [triggerReset]);
+
+  const handleMechanics = useCallback((next: FlagshipMechanicsSnapshot) => {
+    if (next.t + 1e-6 < prevMechTRef.current) {
+      mechPeaksRef.current = createEmptyPeaks();
+    }
+    prevMechTRef.current = next.t;
+    mechRef.current = next;
+    accumulatePeaks(mechPeaksRef.current, next);
+
+    if (analysisTabRef.current === 'mechanics') {
+      const now = performance.now();
+      if (now - lastMechUiRef.current >= 50) {
+        lastMechUiRef.current = now;
+        setMech(next);
+        setMechPeaks({ ...mechPeaksRef.current });
+      }
+    }
+  }, []);
+
+  const selectAnalysisTab = useCallback((tab: AnalysisTab) => {
+    setAnalysisTab(tab);
+    analysisTabRef.current = tab;
+    if (tab === 'mechanics') {
+      lastMechUiRef.current = performance.now();
+      if (mechRef.current) setMech(mechRef.current);
+      setMechPeaks({ ...mechPeaksRef.current });
+    }
   }, []);
 
   const copyShareUrl = async () => {
@@ -139,7 +215,7 @@ export function FlagshipLabPage() {
 
           <button
             type="button"
-            onClick={triggerReset}
+            onClick={handleResetAll}
             className="cursor-pointer rounded border border-[#D8D5CC] bg-white px-2.5 py-1 text-xs font-medium text-[#1A1A1A] hover:border-[#1A1A1A]"
           >
             Reset
@@ -182,6 +258,19 @@ export function FlagshipLabPage() {
               }`}
             >
               Labels
+            </button>
+            <button
+              type="button"
+              aria-pressed={showForces}
+              onClick={() => setShowForces(!showForces)}
+              title="Toggle free-body force and torque vectors on canvas"
+              className={`cursor-pointer rounded border px-2 py-1 text-[11px] font-medium transition-colors ${
+                showForces
+                  ? 'border-[#3B6E8C] bg-[#DFECF2]/80 text-[#3B6E8C]'
+                  : 'border-[#D8D5CC] bg-white text-[#6E6B63] hover:text-[#1A1A1A]'
+              }`}
+            >
+              Forces
             </button>
             <button
               type="button"
@@ -288,7 +377,8 @@ export function FlagshipLabPage() {
           >
             <Flagship12DofStage
               historyRef={historyRef}
-              onSnapshot={setSnap}
+              onSnapshot={isDesktop ? setSnap : undefined}
+              onMechanics={isDesktop ? handleMechanics : undefined}
               compact
               isExpanded={focusedPane === 'stage'}
               onToggleExpand={toggleStageExpand}
@@ -323,15 +413,58 @@ export function FlagshipLabPage() {
             className={
               focusedPane === 'stage'
                 ? 'hidden'
-                : 'min-h-0 min-w-0 flex-1 overflow-hidden'
+                : 'flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 overflow-hidden'
             }
           >
-            <FlagshipSparklineGrid
-              historyRef={historyRef}
-              compact
-              isExpanded={focusedPane === 'curves'}
-              onToggleExpand={toggleCurvesExpand}
-            />
+            <div className="flex shrink-0 items-center justify-between gap-2 rounded-lg border border-[#D8D5CC] bg-[#EFECE4]/70 px-2 py-1">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => selectAnalysisTab('curves')}
+                  className={`cursor-pointer rounded px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                    analysisTab === 'curves'
+                      ? 'bg-[#1A1A1A] text-white'
+                      : 'text-[#6E6B63] hover:text-[#1A1A1A]'
+                  }`}
+                >
+                  Trajectories q(t)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectAnalysisTab('mechanics')}
+                  className={`cursor-pointer rounded px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                    analysisTab === 'mechanics'
+                      ? 'bg-[#3B6E8C] text-white'
+                      : 'text-[#6E6B63] hover:text-[#1A1A1A]'
+                  }`}
+                >
+                  Mechanics &amp; Forces
+                </button>
+              </div>
+              <span className="font-code text-[10px] text-[#6E6B63]">
+                {analysisTab === 'curves' ? '9 coordinate traces' : 'Gear ratios & load path'}
+              </span>
+            </div>
+
+            <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
+              {analysisTab === 'curves' ? (
+                <FlagshipSparklineGrid
+                  historyRef={historyRef}
+                  compact
+                  isExpanded={focusedPane === 'curves'}
+                  onToggleExpand={toggleCurvesExpand}
+                />
+              ) : (
+                <FlagshipMechanicsPanel
+                  mech={mech}
+                  peaks={mechPeaks}
+                  onResetPeaks={handleResetPeaks}
+                  compact
+                  isExpanded={focusedPane === 'curves'}
+                  onToggleExpand={toggleCurvesExpand}
+                />
+              )}
+            </div>
           </div>
         </div>
 
@@ -361,10 +494,50 @@ export function FlagshipLabPage() {
       {/* Mobile stacked fallback */}
       <div className="flex flex-col gap-3 lg:hidden">
         <div className="h-[310px] sm:h-[380px]">
-          <Flagship12DofStage historyRef={historyRef} onSnapshot={setSnap} compact />
+          <Flagship12DofStage
+            historyRef={historyRef}
+            onSnapshot={!isDesktop ? setSnap : undefined}
+            onMechanics={!isDesktop ? handleMechanics : undefined}
+            compact
+          />
         </div>
-        <div className="h-[330px] sm:h-[360px]">
-          <FlagshipSparklineGrid historyRef={historyRef} compact />
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-[#D8D5CC] bg-[#EFECE4]/70 px-2 py-1">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => selectAnalysisTab('curves')}
+              className={`cursor-pointer rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                analysisTab === 'curves'
+                  ? 'bg-[#1A1A1A] text-white'
+                  : 'text-[#6E6B63] hover:text-[#1A1A1A]'
+              }`}
+            >
+              Trajectories q(t)
+            </button>
+            <button
+              type="button"
+              onClick={() => selectAnalysisTab('mechanics')}
+              className={`cursor-pointer rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                analysisTab === 'mechanics'
+                  ? 'bg-[#3B6E8C] text-white'
+                  : 'text-[#6E6B63] hover:text-[#1A1A1A]'
+              }`}
+            >
+              Mechanics &amp; Forces
+            </button>
+          </div>
+        </div>
+        <div className={analysisTab === 'curves' ? 'h-[330px] sm:h-[360px]' : 'min-h-[360px]'}>
+          {analysisTab === 'curves' ? (
+            <FlagshipSparklineGrid historyRef={historyRef} compact />
+          ) : (
+            <FlagshipMechanicsPanel
+              mech={mech}
+              peaks={mechPeaks}
+              onResetPeaks={handleResetPeaks}
+              compact
+            />
+          )}
         </div>
         <FlagshipParameterDock compact />
       </div>
@@ -383,7 +556,7 @@ export function FlagshipLabPage() {
       >
         <section className="rounded-lg border border-[#D8D5CC] bg-white p-3.5 space-y-2">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6E6B63]">
-            Configuration Vector q(t) &amp; Kinetic Terms
+            Configuration Vector q(t) &amp; Rigid Rack–Pinion Constraint
           </div>
           <KatexMath
             display
@@ -391,8 +564,13 @@ export function FlagshipLabPage() {
           />
           <KatexMath
             display
-            math={String.raw`\mathcal{L} = T - V, \qquad \frac{d}{dt}\frac{\partial\mathcal{L}}{\partial\dot{q}_i} - \frac{\partial\mathcal{L}}{\partial q_i} = Q_i`}
+            math={String.raw`\mathcal{L} = T - V, \qquad \theta_p = \frac{x}{r_p}, \quad \theta_6 = \frac{x}{R_6}, \quad b_{\text{eff}} = \frac{J_{\text{eq}}}{R_6^2}`}
           />
+          <p className="text-xs leading-relaxed text-[#6E6B63]">
+            Pinion pitch radius <KatexMath math="r_p = 0.16\text{ m}" /> (<KatexMath math="N_2 = 10" />)
+            meshes without slip with gear radius <KatexMath math="R_6 = r_p(N_1/N_2)" />, leaving 11
+            independent mechanical DOFs plus tracked gear angles inside the 24-element state array.
+          </p>
           <div className="font-code text-[11px] text-[#6E6B63]">
             g = {params.gravity.toFixed(2)} m/s² · α_k = {params.stiffnessScale.toFixed(2)}× ·{' '}
             J₆ = {params.j6.toFixed(2)} kg·m² · N₁/N₂ = {params.gearRatio.toFixed(2)} ·{' '}

@@ -17,6 +17,7 @@ export const coupledmsdengine_reset: (a: number, b: number, c: number, d: number
 export const coupledmsdengine_set_params: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
 export const coupledmsdengine_step: (a: number, b: number, c: number, d: number, e: number) => void;
 export const flagship12dofengine_apply_perturbation: (a: number) => void;
+export const flagship12dofengine_get_mechanics: (a: number) => [number, number];
 export const flagship12dofengine_get_state: (a: number) => [number, number];
 export const flagship12dofengine_new: () => number;
 export const flagship12dofengine_reset_canonical: (a: number) => void;

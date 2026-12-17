@@ -16,7 +16,7 @@ const COORDS = [
   { sym: 'y(t)', unit: 'm', body: 'Primary block m₃ translation along beam' },
   { sym: 'u(t)', unit: 'm', body: 'Upper block m₄ vertical deflection relative to m₃' },
   { sym: 'w(t)', unit: 'm', body: 'Hanging pulley mass m₅ vertical displacement' },
-  { sym: '\\theta_6(t)', unit: 'rad', body: 'Primary meshing gear shaft angle (ω₆ = dθ₆/dt)' },
+  { sym: '\\theta_6(t)', unit: 'rad', body: 'Constrained flywheel gear angle θ₆ = x/R₆ (ω₆ = dθ₆/dt)' },
   { sym: '\\theta_7(t)', unit: 'rad', body: 'Upper underside link angle' },
   { sym: '\\theta_8(t)', unit: 'rad', body: 'Lower pendulum bob link angle' },
   { sym: 's(t)', unit: 'm', body: 'Sliding spring-collar position along upper link l₁' },
@@ -72,12 +72,21 @@ export function FlagshipModelPage() {
       {/* 12 Coordinates */}
       <section className="min-w-0 overflow-x-clip rounded-xl border border-[#D8D5CC] bg-white p-4 sm:p-6 space-y-4 shadow-2xs">
         <h2 className="font-exam text-lg font-semibold text-[#1A1A1A]">
-          1. Generalized Coordinate Vector (12 DOF · 24 States)
+          1. Generalized Coordinate Vector (12 Exam Coordinates · 11 Independent DOFs)
         </h2>
         <KatexMath
           display
           math={String.raw`\mathbf{q}(t) = \big[\,z,\ \beta,\ \varphi,\ x,\ \psi,\ y,\ u,\ w,\ \theta_6,\ \theta_7,\ \theta_8,\ s\,\big]^T \in \mathbb{R}^{12}`}
         />
+        <p className="text-sm leading-relaxed text-[#6E6B63]">
+          Under exact no-slip tooth meshing between the disk rack (<KatexMath math="x" />), pinion
+          (<KatexMath math="N_2 = 10" />, <KatexMath math="r_p = 0.16\text{ m}" />), and flywheel
+          gear (<KatexMath math="N_1" />, <KatexMath math="R_6 = r_p N_1/N_2" />), the shaft angles
+          satisfy <KatexMath math="\theta_p = x/r_p" /> and <KatexMath math="\theta_6 = x/R_6" />.
+          The live solver therefore integrates 11 independent second-order coordinates while carrying
+          tracked gear state <KatexMath math="(\theta_6, \omega_6)" /> inside the 24-element state
+          vector.
+        </p>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 text-xs">
           {COORDS.map((c) => (
             <div key={c.sym} className="rounded border border-[#EFECE4] bg-[#F8F7F2] px-3 py-2">
@@ -116,7 +125,7 @@ export function FlagshipModelPage() {
       {/* Potential Energy, Rack-Pinion Inerter & Constraints */}
       <DeepSection
         badge="3 · Potential Energy & Inerter"
-        title="Elastic Strut, Cable, Rack-Pinion Inerter & Gravitational Potential V(q)"
+        title="Elastic Strut, Cable, Rigid Rack-Pinion Inerter & Gravitational Potential V(q)"
         variant="math"
       >
         <KatexMath
@@ -124,26 +133,37 @@ export function FlagshipModelPage() {
           math={String.raw`\begin{aligned}
             V =\ &\tfrac{1}{2}k_L\!\left(z - \tfrac{L}{2}\beta\right)^2 + \tfrac{1}{2}k_R\!\left(z + \tfrac{L}{2}\beta\right)^2 + \tfrac{1}{2}k_\varphi \varphi^2 \\
             &+ \tfrac{1}{2}k_1 x^2 + \tfrac{1}{2}k_2(y - x)^2 + \tfrac{1}{2}k_3 u^2 + \tfrac{1}{2}k_{\text{cable}}\!\left(w - y - \tfrac{L}{2}\beta\right)^2 + \tfrac{1}{2}k_4 w^2 \\
-            &+ \tfrac{1}{2}k_5(s - s_0)^2 + \tfrac{1}{2}k_{\text{gear}}(R_6\theta_6 - x)^2 + \tfrac{1}{2}k_{\text{hinge}}(\theta_7 - \beta)^2 + V_{\text{grav}}(\mathbf{q})
+            &+ \tfrac{1}{2}k_5(s - s_0)^2 + \tfrac{1}{2}k_{\text{hinge}}(\theta_7 - \beta)^2 + V_{\text{grav}}(\mathbf{q})
           \end{aligned}`}
         />
         <p className="text-sm leading-relaxed">
           Disk <KatexMath math="m_2" /> links through the beam slot to a horizontal toothed rack
-          engaging the blue pinion (<KatexMath math="J_p" />) and flywheel gear (<KatexMath math="J_6" />)
-          of effective pitch radius <KatexMath math="R_6 = 0.18\text{ m}" />. Referred to linear
-          translation <KatexMath math="x" />, the gear train acts as a mechanical inerter with
-          reflected rotational inertia <KatexMath math="J_{\text{eq}} = J_6 + J_p(N_1/N_2)^2" />,
-          effective linear inertance <KatexMath math="b_{\text{eff}} = J_{\text{eq}} / R_6^2" />,
-          and optional generalized torque input <KatexMath math="Q_6 = \tau_6(t)" />.
+          engaging the pinion (<KatexMath math="J_p" />, <KatexMath math="N_2 = 10" />, pitch
+          radius <KatexMath math="r_p = 0.16\text{ m}" />) and flywheel gear (<KatexMath math="J_6" />,{' '}
+          <KatexMath math="N_1" /> teeth, pitch radius <KatexMath math="R_6 = r_p(N_1/N_2)" />,
+          equal to <KatexMath math="0.24\text{ m}" /> at <KatexMath math="15:10" />). Rigid zero-slip
+          meshing imposes <KatexMath math="\theta_p(t) = x(t)/r_p" /> and{' '}
+          <KatexMath math="\theta_6(t) = x(t)/R_6" /> with angular speed ratio{' '}
+          <KatexMath math="\omega_6/\omega_p = N_2/N_1" /> and torque mechanical advantage{' '}
+          <KatexMath math="N_1/N_2" />. Referred to linear translation <KatexMath math="x" />, the
+          gear train acts as a mechanical inerter with reflected rotational inertia{' '}
+          <KatexMath math="J_{\text{eq}} = J_6 + J_p(N_1/N_2)^2" />, effective linear inertance{' '}
+          <KatexMath math="b_{\text{eff}} = J_{\text{eq}} / R_6^2" /> added to <KatexMath math="m_2" />,
+          and generalized shaft torque force <KatexMath math="Q_{x,\text{gear}} = \tau_6(t)/R_6" />.
         </p>
         <p className="text-sm leading-relaxed">
           When friction is active (<code className="font-code text-xs">ignoreFriction = false</code>),
           rim-to-beam rolling traction enters via Rayleigh dissipation{' '}
           <KatexMath math="\mathcal{F}_{\text{roll}} = \tfrac{1}{2}c_{\text{roll}}(\dot{x} - R\dot{\psi})^2" />{' '}
-          alongside strut, dashpot, gear-mesh, and hinge damping. On every substep, the integrator
-          enforces non-interpenetration between disk <KatexMath math="m_2" /> and block{' '}
-          <KatexMath math="m_3" /> (<KatexMath math="y - x \ge -0.68\text{ m}" />) as well as vertical
-          guide-post stops on <KatexMath math="m_4" /> (<KatexMath math="-0.45\text{ m} \le u \le 0.42\text{ m}" />).
+          alongside strut, dashpot, gear-bearing, and hinge damping. On every substep, the integrator
+          enforces beam-track bounds (<KatexMath math="-0.45\text{ m} \le x \le 0.42\text{ m}" />,{' '}
+          <KatexMath math="-0.35\text{ m} \le y \le 0.48\text{ m}" />), non-interpenetration between
+          disk <KatexMath math="m_2" /> and block <KatexMath math="m_3" /> (
+          <KatexMath math="y - x \ge -0.56\text{ m}" />), vertical guide-post stops on{' '}
+          <KatexMath math="m_4" /> (<KatexMath math="-0.45\text{ m} \le u \le 0.42\text{ m}" />), and
+          pulley-mass travel bounds on <KatexMath math="m_5" /> (
+          <KatexMath math="-0.42\text{ m} \le w \le 0.42\text{ m}" />), with unit elastic restitution
+          when friction is disabled.
         </p>
         <p className="text-sm leading-relaxed">
           Euler–Lagrange equations are integrated numerically in Rust via fixed-substep 4th-order

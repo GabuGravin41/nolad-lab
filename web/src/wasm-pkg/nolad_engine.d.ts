@@ -28,6 +28,7 @@ export class Flagship12DofEngine {
     free(): void;
     [Symbol.dispose](): void;
     apply_perturbation(): void;
+    get_mechanics(): Float64Array;
     get_state(): Float64Array;
     constructor();
     reset_canonical(): void;
@@ -80,6 +81,7 @@ export interface InitOutput {
     readonly coupledmsdengine_set_params: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly coupledmsdengine_step: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly flagship12dofengine_apply_perturbation: (a: number) => void;
+    readonly flagship12dofengine_get_mechanics: (a: number) => [number, number];
     readonly flagship12dofengine_get_state: (a: number) => [number, number];
     readonly flagship12dofengine_new: () => number;
     readonly flagship12dofengine_reset_canonical: (a: number) => void;

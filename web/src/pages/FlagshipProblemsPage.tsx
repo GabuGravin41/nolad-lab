@@ -205,9 +205,20 @@ export function FlagshipProblemsPage() {
             </div>
             <DeepSection badge="Solution" title="Degrees of freedom vs. state dimension" variant="solution">
               <p className="text-sm leading-relaxed">
-                Each independent configuration coordinate requires two first-order state variables{' '}
-                <KatexMath math="(q_i, \dot{q}_i)" />, giving <KatexMath math="N = 12" /> degrees of
-                freedom and <KatexMath math="n = 2N = 24" /> first-order ODE states.
+                With only the single pinion meshing relation eliminating <KatexMath math="\theta_p" />,
+                each of the <KatexMath math="N = 12" /> coordinates in <KatexMath math="\mathbf{q}(t)" /> requires
+                two first-order state variables <KatexMath math="(q_i, \dot{q}_i)" />, yielding{' '}
+                <KatexMath math="12" /> independent DOFs and <KatexMath math="n = 2N = 24" /> first-order
+                ODE states.
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-[#6E6B63]">
+                When the rigid no-slip rack–pinion constraints{' '}
+                <KatexMath math="\theta_p = x / r_p" /> (<KatexMath math="r_p = 0.16\text{ m}" />) and{' '}
+                <KatexMath math="\theta_6 = x / R_6" /> (<KatexMath math="R_6 = r_p N_1/N_2" />) are
+                enforced in the live integrator, <KatexMath math="\theta_6" /> becomes holonomically
+                coupled to <KatexMath math="x" />, leaving <KatexMath math="11" /> independent
+                second-order DOFs while <KatexMath math="(\theta_6, \omega_6)" /> are carried as tracked
+                kinematic states in the 24-element state array.
               </p>
             </DeepSection>
           </article>
@@ -225,8 +236,9 @@ export function FlagshipProblemsPage() {
             <div className="font-exam space-y-2 text-[1.02rem] leading-relaxed">
               <p>
                 Using the canonical engine parameters (<KatexMath math="J_6 = 0.45\text{ kg}\cdot\text{m}^2" />,{' '}
-                <KatexMath math="J_p = 0.14\text{ kg}\cdot\text{m}^2" />, gear tooth ratio{' '}
-                <KatexMath math="N_1/N_2 = 1.5" />, and disk <KatexMath math="m_2 = 1.6\text{ kg}" />,{' '}
+                <KatexMath math="J_p = 0.14\text{ kg}\cdot\text{m}^2" />, tooth ratio{' '}
+                <KatexMath math="N_1 : N_2 = 15 : 10" /> with pinion pitch radius{' '}
+                <KatexMath math="r_p = 0.16\text{ m}" />, and disk <KatexMath math="m_2 = 1.6\text{ kg}" />,{' '}
                 <KatexMath math="R = 0.42\text{ m}" />, eccentricity <KatexMath math="e = 0.20\text{ m}" />),
                 compute the reflected gear-train inertia <KatexMath math="J_{\text{eq}}" /> referred
                 to shaft 6 and the effective rotational inertia <KatexMath math="I_\psi" /> in{' '}
@@ -247,9 +259,11 @@ export function FlagshipProblemsPage() {
                 math={String.raw`I_\psi = \frac{1}{2}m_2 R^2 + m_2 e^2 = 0.8(0.42)^2 + 1.6(0.20)^2 = 0.14112 + 0.064 = 0.20512\text{ kg}\cdot\text{m}^2`}
               />
               <p className="text-sm leading-relaxed text-[#6E6B63]">
-                Across the rack pitch radius <KatexMath math="R_6 = 0.18\text{ m}" />, this reflected
-                inertia behaves linearly as an inerter of effective inertance{' '}
-                <KatexMath math="b_{\text{eff}} = J_{\text{eq}}/R_6^2 = 0.765/(0.18)^2 \approx 23.6\text{ kg}" />.
+                From the shared rack tooth pitch, gear 6 has pitch radius{' '}
+                <KatexMath math="R_6 = r_p(N_1/N_2) = 0.16(1.5) = 0.24\text{ m}" />. Referred to
+                rack translation <KatexMath math="x" />, the reflected rotational inertia behaves as a
+                linear inerter of effective mass{' '}
+                <KatexMath math="b_{\text{eff}} = J_{\text{eq}}/R_6^2 = 0.765/(0.24)^2 \approx 13.3\text{ kg}" />.
               </p>
             </DeepSection>
           </article>

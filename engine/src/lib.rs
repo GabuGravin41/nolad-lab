@@ -265,6 +265,10 @@ impl Flagship12DofEngine {
     pub fn get_state(&self) -> Vec<f64> {
         self.inner.snapshot()
     }
+
+    pub fn get_mechanics(&self) -> Vec<f64> {
+        self.inner.mechanics_snapshot()
+    }
 }
 
 impl Default for Flagship12DofEngine {

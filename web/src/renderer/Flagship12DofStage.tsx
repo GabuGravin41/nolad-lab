@@ -27,9 +27,50 @@ export interface FlagshipLiveSnapshot {
   tau6: number;
 }
 
+export interface FlagshipMechanicsSnapshot {
+  t: number;
+  x: number;
+  vx: number;
+  y: number;
+  u: number;
+  w: number;
+  z: number;
+  beta: number;
+  phi: number;
+  fK1: number;
+  fC1: number;
+  fRackOnPinion: number;
+  fToothMesh: number;
+  tauPinionMesh: number;
+  tauGear6Mesh: number;
+  fK2: number;
+  tCable: number;
+  fK3: number;
+  fK4: number;
+  fK5: number;
+  fStrutL: number;
+  fStrutR: number;
+  fRoll: number;
+  thetaP: number;
+  omegaP: number;
+  theta6: number;
+  omega6: number;
+  gearPower: number;
+  rPinion: number;
+  rGear6: number;
+  bEff: number;
+  eKin: number;
+  ePotSpring: number;
+  ePotGrav: number;
+  eKinGear: number;
+  tau6Input: number;
+  gearRatio: number;
+}
+
 interface Flagship12DofStageProps {
   historyRef: React.MutableRefObject<FlagshipSample[]>;
   onSnapshot?: (snap: FlagshipLiveSnapshot) => void;
+  onMechanics?: (mech: FlagshipMechanicsSnapshot) => void;
   compact?: boolean;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
@@ -125,9 +166,34 @@ function drawCurvedTorqueArrow(
   ctx.restore();
 }
 
+function drawFbdVec(
+  ctx: CanvasRenderingContext2D,
+  ox: number,
+  oy: number,
+  fx: number,
+  fy: number,
+  label: string,
+  color: string,
+  showText: boolean,
+) {
+  const mag = Math.hypot(fx, fy);
+  if (mag < 0.4) return;
+  const len = Math.max(9, Math.min(40, mag * 1.35));
+  const ux = fx / mag;
+  const uy = fy / mag;
+  drawForceArrow(
+    ctx,
+    { x: ox, y: oy },
+    { x: ox + ux * len, y: oy + uy * len },
+    showText ? `${label} ${mag.toFixed(1)}N` : '',
+    color,
+  );
+}
+
 export function Flagship12DofStage({
   historyRef,
   onSnapshot,
+  onMechanics,
   compact = false,
   isExpanded = false,
   onToggleExpand,
@@ -143,6 +209,7 @@ export function Flagship12DofStage({
   const speed = useFlagshipStore((s) => s.speed);
   const showLabels = useFlagshipStore((s) => s.showLabels);
   const showTrail = useFlagshipStore((s) => s.showTrail);
+  const showForces = useFlagshipStore((s) => s.showForces);
   const resetToken = useFlagshipStore((s) => s.resetToken);
   const perturbToken = useFlagshipStore((s) => s.perturbToken);
   const clearTrailToken = useFlagshipStore((s) => s.clearTrailToken);
@@ -157,8 +224,12 @@ export function Flagship12DofStage({
   showLabelsRef.current = showLabels;
   const showTrailRef = useRef(showTrail);
   showTrailRef.current = showTrail;
+  const showForcesRef = useRef(showForces);
+  showForcesRef.current = showForces;
   const onSnapshotRef = useRef(onSnapshot);
   onSnapshotRef.current = onSnapshot;
+  const onMechanicsRef = useRef(onMechanics);
+  onMechanicsRef.current = onMechanics;
 
   const sizeRef = useRef<{ width: number; height: number }>({ width: 720, height: 420 });
   const hitCirclesRef = useRef<HitCircle[]>([]);
@@ -310,13 +381,15 @@ export function Flagship12DofStage({
         const y = st[6];
         const u = st[7];
         const w = st[8];
-        const theta6 = st[9];
         const theta7 = st[10];
         const theta8 = st[11];
         const colS = st[12];
         const omega6 = st[13];
         const energy = st[14];
         const tau6 = st.length > 17 ? st[17] : 0;
+
+        const mech =
+          onMechanicsRef.current || showForcesRef.current ? eng.get_mechanics() : null;
 
         if (playingRef.current) {
           const hist = historyRef.current;
@@ -327,9 +400,52 @@ export function Flagship12DofStage({
           }
         }
 
-        if (onSnapshotRef.current && now - lastTelemetryRef.current > 80) {
+        if (now - lastTelemetryRef.current > 66) {
           lastTelemetryRef.current = now;
-          onSnapshotRef.current({ t, energy, theta7, theta8, beta, s: colS, omega6, tau6 });
+          if (onSnapshotRef.current) {
+            onSnapshotRef.current({ t, energy, theta7, theta8, beta, s: colS, omega6, tau6 });
+          }
+          if (onMechanicsRef.current && mech && mech.length >= 26) {
+            onMechanicsRef.current({
+              t,
+              x,
+              vx: mech[15] * mech[19],
+              y,
+              u,
+              w,
+              z,
+              beta,
+              phi,
+              fK1: mech[0],
+              fC1: mech[1],
+              fRackOnPinion: mech[2],
+              fToothMesh: mech[3],
+              tauPinionMesh: mech[4],
+              tauGear6Mesh: mech[5],
+              fK2: mech[6],
+              tCable: mech[7],
+              fK3: mech[8],
+              fK4: mech[9],
+              fK5: mech[10],
+              fStrutL: mech[11],
+              fStrutR: mech[12],
+              fRoll: mech[13],
+              thetaP: mech[14],
+              omegaP: mech[15],
+              theta6: mech[16],
+              omega6: mech[17],
+              gearPower: mech[18],
+              rPinion: mech[19],
+              rGear6: mech[20],
+              bEff: mech[21],
+              eKin: mech[22],
+              ePotSpring: mech[23],
+              ePotGrav: mech[24],
+              eKinGear: mech[25],
+              tau6Input: tau6,
+              gearRatio: paramsRef.current.gearRatio,
+            });
+          }
         }
 
         if (canvas) {
@@ -363,6 +479,7 @@ export function Flagship12DofStage({
             ctx.stroke();
 
             const labelsVisible = showLabelsRef.current && scale >= 36;
+            const forcesVisible = showForcesRef.current && mech !== null;
             const labelFont = 'italic 500 10.5px "STIX Two Text", Georgia, serif';
 
             // Exam header strip
@@ -439,7 +556,6 @@ export function Flagship12DofStage({
             const sLen = Math.max(1, Math.hypot(sDirX, sDirY));
             const sUx = sDirX / sLen;
             const sUy = sDirY / sLen;
-            // (-sUy, sUx) points left when pointing down
             const sNormX = -sUy;
             const sNormY = sUx;
             const yokeOff = Math.min(8, sLen * 0.12);
@@ -467,7 +583,6 @@ export function Flagship12DofStage({
             ctx.lineTo(leftHinge.x, leftHinge.y);
             ctx.stroke();
 
-            // Inner spring kL & outer damper cL
             drawSpring(
               ctx,
               { x: lTopYoke.x - sNormX * yokeHalf, y: lTopYoke.y - sNormY * yokeHalf },
@@ -484,7 +599,6 @@ export function Flagship12DofStage({
               paramsRef.current.ignoreFriction ? PAPER_TOKENS.muted : PAPER_TOKENS.sage,
             );
 
-            // Torsion spiral k_phi centered at leftTopAnchor
             drawTorsionSpiral(
               ctx,
               leftTopAnchor.x,
@@ -503,7 +617,6 @@ export function Flagship12DofStage({
             const rNormY = rUx;
             const rYokeOff = Math.min(8, rLen * 0.12);
 
-            // Dashed vertical reference & phi arc from O
             ctx.save();
             ctx.strokeStyle = PAPER_TOKENS.muted;
             ctx.lineWidth = 0.9;
@@ -552,7 +665,6 @@ export function Flagship12DofStage({
             ctx.lineTo(rightHinge.x, rightHinge.y);
             ctx.stroke();
 
-            // Inner blue spring & outer kR damper
             drawSpring(
               ctx,
               { x: rTopYoke.x + rNormX * yokeHalf, y: rTopYoke.y + rNormY * yokeHalf },
@@ -569,7 +681,6 @@ export function Flagship12DofStage({
               paramsRef.current.ignoreFriction ? PAPER_TOKENS.muted : PAPER_TOKENS.sage,
             );
 
-            // Pivot O pin circle
             ctx.fillStyle = PAPER_TOKENS.paper;
             ctx.strokeStyle = PAPER_TOKENS.ink;
             ctx.lineWidth = 1.4;
@@ -603,6 +714,11 @@ export function Flagship12DofStage({
               ctx.fillText('k_R', rMidX - rNormX * 16, rMidY - rNormY * 16 + 3);
             }
 
+            if (forcesVisible && mech) {
+              drawFbdVec(ctx, leftHinge.x, leftHinge.y, 0, -mech[11], 'F_L', PAPER_TOKENS.sage, scale >= 42);
+              drawFbdVec(ctx, rightHinge.x, rightHinge.y, 0, -mech[12], 'F_R', PAPER_TOKENS.slate, scale >= 42);
+            }
+
             // Vertical z(t) double-headed indicator arrow on far left
             const zIndicatorX = Math.max(28, leftTopAnchor.x - 36);
             ctx.save();
@@ -633,14 +749,15 @@ export function Flagship12DofStage({
             }
             ctx.restore();
 
-            // Beam-frame assemblies
+            // Beam-frame shared-module kinematics
+            const trackPxPerM = 0.95 * scale;
             const diskR = Math.max(15, 0.27 * scale);
             const diskRestX = -0.34 * halfBeamPx;
-            const diskLocalX = diskRestX + x * scale * 0.72;
+            const diskLocalX = diskRestX + x * trackPxPerM;
             const diskLocalY = -6 - diskR;
             const blockW = Math.max(26, 0.34 * scale);
             const blockH = Math.max(20, 0.24 * scale);
-            const m3LocalX = 0.38 * halfBeamPx + y * scale * 0.72;
+            const m3LocalX = 0.38 * halfBeamPx + y * trackPxPerM;
             const m3LocalY = -6 - blockH;
             const m4LocalW = Math.max(22, 0.24 * scale);
             const m4LocalH = Math.max(18, 0.19 * scale);
@@ -653,18 +770,41 @@ export function Flagship12DofStage({
             const pulleyY = 0;
             const pulleyR = Math.max(9, 0.14 * scale);
 
-            // Rack & meshing gear train geometry in beam frame
+            // Exact shared-module rack, pinion N2=10, gear N1 geometry
+            const n2 = 10;
+            const n1 = Math.max(8, Math.min(22, Math.round(paramsRef.current.gearRatio * n2)));
+            const r_p_px = 0.16 * trackPxPerM;
+            const modPx = (2 * r_p_px) / n2;
+            const r_6_px = (n1 * modPx) / 2;
+            const p_c = Math.PI * modPx;
+            const addPx = 0.78 * modPx;
+            const dedPx = 0.98 * modPx;
+
             const rackY = 10;
-            const rackH = 6;
-            const rackHalfLen = Math.max(26, 0.52 * scale);
-            const g2R = Math.max(9, 0.12 * scale);
-            const g1R = Math.max(13, 0.18 * scale);
+            const rackBackH = 4.5;
+            const yPitch = rackY + rackBackH + dedPx;
+            const yRoot = yPitch - dedPx;
+            const yTip = yPitch + addPx;
+            const rackHalfLen = Math.max(28, 0.5 * scale);
+
             const g2X = diskRestX;
-            const g2Y = rackY + rackH + 2.5 + g2R;
-            const meshAngle = 0.62;
-            const meshDist = g1R + g2R + 1.5;
-            const g1X = g2X - meshDist * Math.cos(meshAngle);
-            const g1Y = g2Y + meshDist * Math.sin(meshAngle);
+            const g2Y = yPitch + r_p_px;
+            const centerDist = r_p_px + r_6_px;
+            const sinAlpha = Math.max(
+              0.36,
+              Math.min(0.88, (r_6_px - r_p_px + 2 * addPx + 5) / centerDist),
+            );
+            const alpha = Math.asin(sinAlpha);
+            const g1X = g2X - centerDist * Math.cos(alpha);
+            const g1Y = g2Y + centerDist * sinAlpha;
+
+            // Phase-locked gear rotation angles (exact zero slip)
+            const thetaP = x / 0.16;
+            const phi2 = thetaP - Math.PI * 0.5 + Math.PI / n2;
+            const beta12 = Math.atan2(g2Y - g1Y, g2X - g1X);
+            const beta21 = beta12 + Math.PI;
+            const u2 = (n2 / (2 * Math.PI)) * (beta21 - phi2);
+            const phi1 = beta12 - ((2 * Math.PI) / n1) * (0.5 - u2);
 
             const activeDragBody = dragRef.current.body;
             const hoverDragBody = dragRef.current.hoverBody;
@@ -726,7 +866,7 @@ export function Flagship12DofStage({
               PAPER_TOKENS.slate,
             );
 
-            // Vertical clevis rod linking disk hub through beam slot to rack bar underneath
+            // Vertical clevis rod linking disk hub through beam slot to rack backing
             ctx.strokeStyle = PAPER_TOKENS.ink;
             ctx.lineWidth = 2.0;
             ctx.beginPath();
@@ -734,30 +874,51 @@ export function Flagship12DofStage({
             ctx.lineTo(diskLocalX, rackY);
             ctx.stroke();
 
-            // Toothed horizontal rack bar riding under beam
+            // Machined toothed horizontal rack polygon riding below beam
             const rackLeft = diskLocalX - rackHalfLen;
+            const rackRight = diskLocalX + rackHalfLen;
+            const kMin = Math.ceil((rackLeft + 2 + 0.31 * p_c - diskLocalX) / p_c);
+            const kMax = Math.floor((rackRight - 2 - 0.31 * p_c - diskLocalX) / p_c);
+
             ctx.fillStyle = PAPER_TOKENS.surface;
             ctx.strokeStyle = PAPER_TOKENS.ink;
             ctx.lineWidth = 1.3;
-            ctx.fillRect(rackLeft, rackY, rackHalfLen * 2, rackH);
-            ctx.strokeRect(rackLeft, rackY, rackHalfLen * 2, rackH);
-
-            // Translating rack teeth anchored to rack coordinate frame
-            const toothPitch = Math.max(5.5, 0.068 * scale);
             ctx.beginPath();
-            for (let tx = rackLeft + 3; tx <= rackLeft + rackHalfLen * 2 - toothPitch; tx += toothPitch) {
-              ctx.moveTo(tx, rackY + rackH);
-              ctx.lineTo(tx + toothPitch * 0.25, rackY + rackH + 3.2);
-              ctx.lineTo(tx + toothPitch * 0.55, rackY + rackH + 3.2);
-              ctx.lineTo(tx + toothPitch * 0.8, rackY + rackH);
+            ctx.moveTo(rackLeft, rackY);
+            ctx.lineTo(rackRight, rackY);
+            ctx.lineTo(rackRight, yRoot);
+            for (let k = kMax; k >= kMin; k--) {
+              const tx = diskLocalX + k * p_c;
+              ctx.lineTo(tx + 0.31 * p_c, yRoot);
+              ctx.lineTo(tx + 0.16 * p_c, yTip);
+              ctx.lineTo(tx - 0.16 * p_c, yTip);
+              ctx.lineTo(tx - 0.31 * p_c, yRoot);
             }
+            ctx.lineTo(rackLeft, yRoot);
+            ctx.closePath();
+            ctx.fill();
             ctx.stroke();
 
-            // Guide rollers cradling rack
-            for (const rx of [g2X - rackHalfLen * 0.36, g2X + rackHalfLen * 0.36]) {
-              ctx.fillStyle = PAPER_TOKENS.paper;
+            // Faint dashed rack pitch line
+            if (labelsVisible || forcesVisible) {
+              ctx.save();
+              ctx.setLineDash([2.5, 2.5]);
+              ctx.strokeStyle = PAPER_TOKENS.faint;
+              ctx.lineWidth = 0.8;
               ctx.beginPath();
-              ctx.arc(rx, rackY - 2, 2.2, 0, Math.PI * 2);
+              ctx.moveTo(rackLeft, yPitch);
+              ctx.lineTo(rackRight, yPitch);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            // Guide rollers cradling rack back
+            for (const rx of [g2X - rackHalfLen * 0.34, g2X + rackHalfLen * 0.34]) {
+              ctx.fillStyle = PAPER_TOKENS.paper;
+              ctx.strokeStyle = PAPER_TOKENS.ink;
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.arc(rx, rackY - 2, 2.0, 0, Math.PI * 2);
               ctx.fill();
               ctx.stroke();
             }
@@ -795,7 +956,6 @@ export function Flagship12DofStage({
               m3Highlight,
             );
 
-            // Rigid steel guide rod rising out of m3
             ctx.strokeStyle = PAPER_TOKENS.muted;
             ctx.lineWidth = 2.0;
             ctx.beginPath();
@@ -826,7 +986,6 @@ export function Flagship12DofStage({
               PAPER_TOKENS.crimson,
               m4Highlight,
             );
-            // Guide collar bushings at m4 top/bottom
             ctx.fillStyle = PAPER_TOKENS.ink;
             ctx.fillRect(m3LocalX - 2.5, m4LocalY - 2, 5, 2.5);
             ctx.fillRect(m3LocalX - 2.5, m4LocalY + m4LocalH - 0.5, 5, 2.5);
@@ -851,31 +1010,59 @@ export function Flagship12DofStage({
             ctx.lineTo(g2X, g2Y);
             ctx.stroke();
 
-            // Meshing gear angles: +theta6 = CCW on g1 => +theta6*ratio = CW on g2 => +x rightward rack
-            const gearRatio = paramsRef.current.gearRatio;
+            // Exact meshing gears with shared tooth module
             const g1Highlight = activeDragBody === 6 || hoverDragBody === 6;
             drawGear(
               ctx,
               g1X,
               g1Y,
-              g1R,
-              15,
-              -theta6,
+              r_6_px,
+              n1,
+              phi1,
               g1Highlight ? PAPER_TOKENS.crimson : PAPER_TOKENS.ink,
               PAPER_TOKENS.surface,
+              addPx,
+              dedPx,
+              labelsVisible || forcesVisible,
             );
             drawGear(
               ctx,
               g2X,
               g2Y,
-              g2R,
-              10,
-              theta6 * gearRatio + Math.PI / 10,
+              r_p_px,
+              n2,
+              phi2,
               PAPER_TOKENS.slate,
               PAPER_TOKENS.slateTint,
+              addPx,
+              dedPx,
+              labelsVisible || forcesVisible,
             );
+
+            // Pitch-point contact markers proving zero tooth slip
+            if (labelsVisible || forcesVisible) {
+              const gearPitchX = g1X + r_6_px * Math.cos(beta12);
+              const gearPitchY = g1Y + r_6_px * Math.sin(beta12);
+              ctx.fillStyle = PAPER_TOKENS.crimson;
+              for (const pt of [
+                { x: g2X, y: yPitch },
+                { x: gearPitchX, y: gearPitchY },
+              ]) {
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+
             if (Math.abs(tau6) > 0.05) {
-              drawCurvedTorqueArrow(ctx, g1X, g1Y, g1R + 8, tau6, labelsVisible);
+              drawCurvedTorqueArrow(ctx, g1X, g1Y, r_6_px + addPx + 5, tau6, labelsVisible);
+            }
+
+            if (forcesVisible && mech) {
+              drawFbdVec(ctx, diskLocalX - diskR, diskLocalY - 6, mech[0], 0, 'k₁', PAPER_TOKENS.ink, scale >= 42);
+              drawFbdVec(ctx, g2X, yPitch, mech[2], 0, 'F_rack', PAPER_TOKENS.crimson, scale >= 42);
+              drawFbdVec(ctx, m3LocalX - blockW * 0.5, diskLocalY + 6, -mech[6], 0, 'k₂', PAPER_TOKENS.slate, scale >= 42);
+              drawFbdVec(ctx, m3LocalX, m4LocalY + m4LocalH, 0, -mech[8], 'k₃', PAPER_TOKENS.crimson, scale >= 42);
             }
 
             if (labelsVisible) {
@@ -895,12 +1082,13 @@ export function Flagship12DofStage({
               ctx.fillStyle = PAPER_TOKENS.ink;
               ctx.fillText('R_p', pulleyX + pulleyR * 0.6, -pulleyR - 5);
               ctx.fillStyle = PAPER_TOKENS.muted;
-              ctx.fillText('rack', rackLeft + rackHalfLen * 2 + 4, rackY + 5);
+              ctx.fillText('rack', rackRight + 4, rackY + 5);
               ctx.textAlign = 'right';
               ctx.fillStyle = PAPER_TOKENS.ink;
-              ctx.fillText('J₆', g1X - g1R - 4, g1Y + 2);
+              ctx.fillText(`J₆ (${n1}T)`, g1X - r_6_px - addPx - 4, g1Y + 2);
+              ctx.textAlign = 'left';
               ctx.fillStyle = PAPER_TOKENS.slate;
-              ctx.fillText('ω₆', g2X + g2R + 12, g2Y + g2R * 0.9);
+              ctx.fillText(`J_p (${n2}T)`, g2X + r_p_px + addPx + 4, g2Y + 3);
             }
 
             ctx.restore();
@@ -959,9 +1147,13 @@ export function Flagship12DofStage({
               ctx.textAlign = 'left';
               ctx.fillText('k₄', m5X + 9, (m5CenterY + m5H * 0.5 + floorY) * 0.5 + 3);
             }
+            if (forcesVisible && mech) {
+              drawFbdVec(ctx, m5X, m5CenterY - m5H * 0.5, 0, -mech[7], 'T', PAPER_TOKENS.ink, scale >= 42);
+              drawFbdVec(ctx, m5X, m5CenterY + m5H * 0.5, 0, -mech[9], 'k₄', PAPER_TOKENS.sage, scale >= 42);
+            }
 
             // Double Pendulum + Telescoping Spring Collar m9
-            const pendPivot = beamToWorld(0.14 * halfBeamPx, 6);
+            const pendPivot = beamToWorld(0.22 * halfBeamPx, 6);
             const l1Px = 0.92 * scale;
             const l2Px = 0.85 * scale;
 
@@ -1055,7 +1247,7 @@ export function Flagship12DofStage({
               { body: 1, x: diskW.x, y: diskW.y, r: Math.max(20, diskR + 6) },
               { body: 2, x: m3W.x, y: m3W.y, r: Math.max(20, blockW * 0.68) },
               { body: 4, x: m5X, y: m5CenterY, r: Math.max(20, m5W * 0.72) },
-              { body: 6, x: gearW.x, y: gearW.y, r: Math.max(18, g1R + 6) },
+              { body: 6, x: gearW.x, y: gearW.y, r: Math.max(18, r_6_px + addPx + 4) },
               { body: 5, x: beamCx, y: beamCy, r: 22 },
             ];
 

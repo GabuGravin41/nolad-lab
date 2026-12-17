@@ -274,9 +274,15 @@ export function drawGear(
   theta: number,
   color: string = PAPER_TOKENS.ink,
   fill: string = PAPER_TOKENS.surface,
+  addendum?: number,
+  dedendum?: number,
+  showPitchCircle: boolean = false,
 ): void {
-  const outerR = r + Math.max(3, r * 0.18);
-  const innerR = r - Math.max(2, r * 0.12);
+  const add = addendum ?? Math.max(2.5, r * 0.16);
+  const ded = dedendum ?? Math.max(3.2, r * 0.20);
+  const outerR = r + add;
+  const innerR = Math.max(r * 0.42, r - ded);
+  const step = (Math.PI * 2) / teeth;
 
   ctx.save();
   ctx.translate(cx, cy);
@@ -284,31 +290,42 @@ export function drawGear(
 
   ctx.beginPath();
   for (let i = 0; i < teeth; i++) {
-    const a0 = (i / teeth) * Math.PI * 2;
-    const step = (Math.PI * 2) / teeth;
-    const a1 = a0 + step * 0.2;
-    const a2 = a0 + step * 0.48;
-    const a3 = a0 + step * 0.7;
+    const a = i * step;
+    const aRl = a - step * 0.31;
+    const aTl = a - step * 0.16;
+    const aTr = a + step * 0.16;
+    const aRr = a + step * 0.31;
 
     if (i === 0) {
-      ctx.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+      ctx.moveTo(Math.cos(aRl) * innerR, Math.sin(aRl) * innerR);
     } else {
-      ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+      ctx.lineTo(Math.cos(aRl) * innerR, Math.sin(aRl) * innerR);
     }
-    ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
-    ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
-    ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
+    ctx.lineTo(Math.cos(aTl) * outerR, Math.sin(aTl) * outerR);
+    ctx.lineTo(Math.cos(aTr) * outerR, Math.sin(aTr) * outerR);
+    ctx.lineTo(Math.cos(aRr) * innerR, Math.sin(aRr) * innerR);
   }
   ctx.closePath();
 
   ctx.fillStyle = fill;
   ctx.fill();
   ctx.strokeStyle = color;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.45;
   ctx.stroke();
 
+  if (showPitchCircle) {
+    ctx.save();
+    ctx.setLineDash([2.5, 2.5]);
+    ctx.strokeStyle = PAPER_TOKENS.faint;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Center hub & radial rotation spokes
-  const hubR = r * 0.35;
+  const hubR = r * 0.32;
   ctx.beginPath();
   ctx.arc(0, 0, hubR, 0, Math.PI * 2);
   ctx.fillStyle = PAPER_TOKENS.paper;
@@ -319,7 +336,7 @@ export function drawGear(
   ctx.lineWidth = 1.1;
   ctx.beginPath();
   for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) * 0.5;
+    const a = i * Math.PI * 0.5;
     ctx.moveTo(Math.cos(a) * hubR, Math.sin(a) * hubR);
     ctx.lineTo(Math.cos(a) * spokeOuter, Math.sin(a) * spokeOuter);
   }
@@ -327,7 +344,7 @@ export function drawGear(
 
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.arc(r * 0.62, 0, Math.max(2.0, r * 0.11), 0, Math.PI * 2);
+  ctx.arc(r * 0.58, 0, Math.max(1.8, r * 0.1), 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
